@@ -58,6 +58,9 @@ h2 a{font-size:15px;font-weight:400;color:var(--blue);text-decoration:underline;
 .c-score{background:linear-gradient(135deg,#7c3aed,#a78bfa)}
 .c-qr{background:linear-gradient(135deg,#0f8a8a,#4fc3c3)}
 .c-study{background:linear-gradient(135deg,#113163,#4a6aa8)}
+.nthumb{position:relative;overflow:hidden;align-items:end;justify-items:start}
+.nthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nthumb span{position:relative;z-index:1;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:999px}
 .item{min-width:0}
 .item h3{margin:0;font-size:14px;line-height:1.4}
 .item p{margin:2px 0;color:var(--muted);font-size:12px}

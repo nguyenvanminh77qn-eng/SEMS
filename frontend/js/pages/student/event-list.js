@@ -59,7 +59,7 @@
       Q.dateTile(ev) +
       '<div class="ev-body"><h2 class="ev-title">' + esc(ev.title) + "</h2>" +
       '<div class="ev-tags">' + Q.typeTag(ev) + Q.statusTag(ev) + Q.pointsTag(ev) + "</div>" +
-      '<p class="ev-meta"><b>' + ev.time + "</b> tại " + esc(ev.place) + ", Đại học Quy Nhơn - " + ev.seats + " chỗ</p></div>" +
+      '<p class="ev-meta"><b>' + ev.time + "</b> tại " + esc(ev.place) + ", Đại học Quy Nhơn - " + (ev.seats > 0 ? ev.seats + " chỗ" : "Hết chỗ") + "</p></div>" +
       '<div class="ev-action">' + actionBtn(ev) + '<a class="ev-link" href="event-detail.html?id=' + ev.id + '">Xem chi tiết →</a></div>' +
       "</article>"
     );

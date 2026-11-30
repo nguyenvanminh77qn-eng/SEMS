@@ -41,8 +41,30 @@ window.QN = (function () {
     { id: 14, title: "Liên hoan tiếng hát sinh viên", type: "van-hoa", date: "2026-11-20", time: "18:30", place: "Hội trường A", seats: 80, points: true },
   ];
 
+  /* ---------- Tài khoản thật: mỗi sinh viên có dữ liệu riêng, tài khoản mới bắt đầu từ trống ---------- */
+  // Dữ liệu mẫu bên dưới (đã đăng ký / đã tham gia) chỉ dành cho bản demo khi chưa có tài khoản thật.
+  const realUser = (function () {
+    try {
+      if (localStorage.getItem("qn_logged_in") !== "1") return null;
+      const sess = JSON.parse(sessionStorage.getItem("sems_session")) || JSON.parse(localStorage.getItem("sems_session"));
+      const list = JSON.parse(localStorage.getItem("sems_users")) || [];
+      const u = sess ? list.find((x) => x.id === sess.id) : null;
+      return u && u.role === "student" ? u : null;
+    } catch (e) { return null; }
+  })();
+  if (realUser) {
+    student.name = realUser.fullname || student.name;
+    student.mssv = realUser.studentid || student.mssv;
+    student.email = realUser.email || student.email;
+    student.phone = realUser.phone || "";
+  }
+  // Khóa localStorage riêng cho từng tài khoản (demo không đăng nhập vẫn dùng khóa cũ)
+  const userKey = (k) => (realUser ? k + "_" + realUser.id : k);
+
   // Đăng ký của sinh viên: registered (sắp tới) | attended (đã tham gia) | cancelled (đã hủy)
   const myRegs = { 5: "registered", 7: "registered", 8: "registered", 9: "registered", 1: "attended", 2: "attended", 3: "attended", 16: "attended" };
+
+  if (realUser) Object.keys(myRegs).forEach((k) => { delete myRegs[k]; });
 
   const notifications = [
     { id: 1, cat: "Điểm rèn luyện", date: "22/10/2026", unit: "Phòng Công tác sinh viên", title: "Quy định tích lũy điểm rèn luyện học kỳ I", sum: "Hướng dẫn chi tiết về cách tham gia và tích lũy điểm rèn luyện thông qua các hoạt động của trường.", unread: true },
@@ -96,7 +118,11 @@ window.QN = (function () {
 
 
   /* ---------- Đăng ký / hủy đăng ký (lưu localStorage, chồng lên dữ liệu mẫu) ---------- */
-  const REG_KEY = "qn_regs";
+  // Sức chứa gốc của từng sự kiện - lấy TRƯỚC khi trừ chỗ đã đăng ký, để tổng số chỗ không bị đổi theo
+  const BASE_SEATS = {};
+  events.forEach((e) => { BASE_SEATS[e.id] = e.seats; });
+
+  const REG_KEY = userKey("qn_regs");
   let overlay = {};
   try { overlay = JSON.parse(localStorage.getItem(REG_KEY)) || {}; } catch (e) { overlay = {}; }
   Object.keys(overlay).forEach((id) => {
@@ -111,7 +137,7 @@ window.QN = (function () {
     const ev = byId(id);
     const was = myRegs[id] === "registered", now = status === "registered";
     if (was && !now) ev.seats++;
-    if (!was && now) ev.seats--;
+    if (!was && now) ev.seats = Math.max(0, ev.seats - 1);
     myRegs[id] = status;
     overlay[id] = status;
     try { localStorage.setItem(REG_KEY, JSON.stringify(overlay)); } catch (e) { /* bỏ qua */ }
@@ -121,6 +147,12 @@ window.QN = (function () {
   function nowDemo() {
     const n = new Date();
     return new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate(), n.getHours(), n.getMinutes());
+  }
+
+  // Như nowDemo() nhưng có cả giây - dùng cho đồng hồ đếm ngược
+  function nowDemoSec() {
+    const n = new Date();
+    return new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate(), n.getHours(), n.getMinutes(), n.getSeconds());
   }
 
   /* ---------- Thông tin mở rộng của sự kiện ---------- */
@@ -135,7 +167,8 @@ window.QN = (function () {
     const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
     const end = new Date(start.getTime() + 3 * 3600000);          // mặc định kéo dài 3 giờ
     const deadline = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 17, 0); // 1 ngày trước, 17:00
-    const total = TOTAL[ev.id] || ev.seats + 20 + ((ev.id * 7) % 30);
+    const base = BASE_SEATS[ev.id] != null ? BASE_SEATS[ev.id] : ev.seats;
+    const total = TOTAL[ev.id] || base + 20 + ((ev.id * 7) % 30);
     return {
       start, end, deadline, total,
       registered: Math.max(0, total - ev.seats),
@@ -184,7 +217,7 @@ window.QN = (function () {
   function flash(msg) { try { sessionStorage.setItem("qn_flash", msg); } catch (e) { /* bỏ qua */ } }
   function takeFlash() { try { const m = sessionStorage.getItem("qn_flash"); sessionStorage.removeItem("qn_flash"); return m; } catch (e) { return null; } }
 
-  return { setReg, nowDemo, info, conflictOf, checkRegister, canCancel, icon, flash, takeFlash, TODAY, TYPES, student, events, myRegs, notifications, pad, dayStart, parseDate, toKey, fmtDMY, statusOf, STATUS_LABEL, norm, esc, byId, dateTile, typeTag, statusTag, pointsTag };
+  return { userKey, realUser, setReg, nowDemo, nowDemoSec, info, conflictOf, checkRegister, canCancel, icon, flash, takeFlash, TODAY, TYPES, student, events, myRegs, notifications, pad, dayStart, parseDate, toKey, fmtDMY, statusOf, STATUS_LABEL, norm, esc, byId, dateTile, typeTag, statusTag, pointsTag };
 })();
 /* ==========================================================
    JS dùng chung: thanh điều hướng, breadcrumb, toast
@@ -197,6 +230,8 @@ window.QN = (function () {
   const BUILT = [
     "notifications.html",
     "notification-detail.html",
+    "news.html",
+    "news-detail.html",
     "activity-calendar.html",
     "my-events.html",
     "qr-checkin.html",
@@ -280,6 +315,7 @@ window.QN = (function () {
       m("my-events", "my-events.html", "Sự kiện của tôi") +
       "</div></div>" +
       a("calendar", "activity-calendar.html", "Lịch hoạt động") +
+      a("news", "news.html", "Tin tức") +
       a("notices", "notifications.html", "Thông báo") +
       "</nav>" +
       '<div class="nav-actions">' +

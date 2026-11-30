@@ -87,11 +87,14 @@
   }
 
   /* ---------- Tin tức & thông báo mới ---------- */
+  // Ảnh bìa theo chuyên mục (dùng chung bộ ảnh của trang Tin tức)
+  var NEWS_IMG = { 'Học vụ': 'n1', 'Học bổng': 'n2', 'Điểm danh': 'n3', 'Sự kiện': 'n4', 'Điểm rèn luyện': 'n9', 'Tin nhà trường': 'n6' };
   function renderNews() {
     var list = D.news.slice().sort(function (a, b) { return D.daysFrom(b.date) - D.daysFrom(a.date); }).slice(0, MAX_NEWS);
     $('homeNews').innerHTML = list.map(function (n) {
       return '<article class="item">' +
-        '<div class="nthumb ' + U.catClass(n.cat) + '" aria-hidden="true">' + esc(n.cat) + '</div>' +
+        '<div class="nthumb ' + U.catClass(n.cat) + '" aria-hidden="true"><span>' + esc(n.cat) + '</span>' +
+          (NEWS_IMG[n.cat] ? '<img src="../../images/news/' + NEWS_IMG[n.cat] + '.svg" alt="" loading="lazy" onerror="this.remove()">' : '') + '</div>' +
         '<div><h3>' + esc(n.title) + '</h3><p>' + D.fmt(n.date) + ' · ' + esc(n.unit) + '</p>' +
         '<a href="../student/notifications.html">Xem chi tiết</a></div>' +
       '</article>';
