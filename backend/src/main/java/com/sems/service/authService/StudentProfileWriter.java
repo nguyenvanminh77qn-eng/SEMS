@@ -27,6 +27,12 @@ public class StudentProfileWriter {
         return count != null && count > 0;
     }
 
+    /** id tài khoản đang giữ mã sinh viên này; null nếu chưa có ai dùng. */
+    public Integer findUserIdByStudentCode(String studentCode) {
+        List<Integer> ids = jdbc.queryForList("SELECT user_id FROM students WHERE student_code = ?", Integer.class, studentCode);
+        return ids.isEmpty() ? null : ids.get(0);
+    }
+
     /** Hồ sơ sinh viên của tài khoản: {student_code, class_name, faculty_name}; null nếu không phải sinh viên. */
     public Map<String, Object> findByUserId(Integer userId) {
         List<Map<String, Object>> rows = jdbc.queryForList(
@@ -38,6 +44,11 @@ public class StudentProfileWriter {
     public void updateProfile(Integer userId, String fullName, String className, String facultyName, String phone) {
         jdbc.update("UPDATE students SET full_name = ?, class_name = ?, faculty_name = ?, phone = ? WHERE user_id = ?",
                 fullName, className, facultyName, phone, userId);
+    }
+
+    /** Đổi mã sinh viên của tài khoản (người gọi phải kiểm tra trùng trước). */
+    public void updateStudentCode(Integer userId, String studentCode) {
+        jdbc.update("UPDATE students SET student_code = ? WHERE user_id = ?", studentCode, userId);
     }
 
     public void insert(Integer userId, String studentCode, String fullName, String className,

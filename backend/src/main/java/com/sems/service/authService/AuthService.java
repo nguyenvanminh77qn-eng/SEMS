@@ -1,6 +1,9 @@
 package com.sems.service.authService;
 
 import java.time.Duration;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
@@ -52,6 +55,8 @@ public class AuthService {
     private final UserRoleRepository userRoleRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final OtpService otpService;
+    private final MailService mailService;
+    private final PendingRegistrationStore pendingStore;
     private final StudentProfileWriter studentProfileWriter;
     private final JwtService jwtService;
     private final PasswordEncoder passwordEncoder;
@@ -59,12 +64,15 @@ public class AuthService {
 
     // Băm giả để thời gian phản hồi khi email không tồn tại gần bằng khi email tồn tại (chống dò email qua độ trễ).
     private final String dummyHash;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     public AuthService(UserRepository userRepository,
                        RoleRepository roleRepository,
                        UserRoleRepository userRoleRepository,
                        RefreshTokenRepository refreshTokenRepository,
                        OtpService otpService,
+                       MailService mailService,
+                       PendingRegistrationStore pendingStore,
                        StudentProfileWriter studentProfileWriter,
                        JwtService jwtService,
                        PasswordEncoder passwordEncoder,
@@ -74,6 +82,8 @@ public class AuthService {
         this.userRoleRepository = userRoleRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.otpService = otpService;
+        this.mailService = mailService;
+        this.pendingStore = pendingStore;
         this.studentProfileWriter = studentProfileWriter;
         this.jwtService = jwtService;
         this.passwordEncoder = passwordEncoder;
@@ -83,15 +93,38 @@ public class AuthService {
 
     // ------------------------------------------------------------------ Đăng ký / xác thực email
 
+    /** Email đã đăng ký chưa: chỉ tính tài khoản ĐÃ xác thực; tài khoản chưa xác thực coi như chưa đăng ký. */
+    @Transactional(readOnly = true)
+    public boolean emailExists(String rawEmail) {
+        if (rawEmail == null || rawEmail.isBlank()) return false;
+        return userRepository.findByEmailIgnoreCase(normalizeEmail(rawEmail))
+                .map(User::isEmailVerified)
+                .orElse(false);
+    }
+
+    /** Xóa tài khoản chưa xác thực (hồ sơ, vai trò, OTP, token xóa theo qua ON DELETE CASCADE). Tài khoản đã xác thực thì giữ nguyên. */
+    private void purgeIfUnverified(User user) {
+        if (user != null && !user.isEmailVerified()) {
+            userRepository.delete(user);
+            userRepository.flush();
+        }
+    }
+
     @Transactional
     public UserResponse register(RegisterRequest req) {
         String email = normalizeEmail(req.email());
         String phone = blankToNull(req.phone());
         String studentCode = req.studentCode().trim();
 
+        // Tài khoản chưa xác thực email coi như chưa đăng ký: dọn đi để đăng ký lại từ đầu
+        purgeIfUnverified(userRepository.findByEmailIgnoreCase(email).orElse(null));
+        if (phone != null) purgeIfUnverified(userRepository.findByPhone(phone).orElse(null));
+        Integer codeOwnerId = studentProfileWriter.findUserIdByStudentCode(studentCode);
+        if (codeOwnerId != null) purgeIfUnverified(userRepository.findById(codeOwnerId).orElse(null));
+
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new DuplicateResourceException(
-                    "Email này đã được đăng ký. Nếu chưa xác thực, hãy gửi lại OTP hoặc dùng chức năng quên mật khẩu");
+                    "Email này đã được đăng ký. Hãy đăng nhập hoặc dùng chức năng quên mật khẩu");
         }
         if (phone != null && userRepository.existsByPhone(phone)) {
             throw new DuplicateResourceException("Số điện thoại này đã được sử dụng");
@@ -100,29 +133,104 @@ public class AuthService {
             throw new DuplicateResourceException("Mã sinh viên này đã có tài khoản");
         }
 
-        Role studentRole = roleRepository.findByName(RoleName.STUDENT).orElseThrow(() ->
-                new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "Chưa khởi tạo vai trò STUDENT trong database"));
+        // Chưa lưu vào database: giữ tạm trong bộ nhớ, chỉ tạo tài khoản thật sau khi xác thực OTP
+        PendingRegistrationStore.Pending old = pendingStore.get(email);
+        if (old != null) {
+            synchronized (old) { checkResendCooldown(old); }
+        }
+        PendingRegistrationStore.Pending p = new PendingRegistrationStore.Pending(
+                email, phone, passwordEncoder.encode(req.password()), req.fullName().trim(),
+                blankToNull(req.gender()), studentCode, blankToNull(req.className()), blankToNull(req.facultyName()));
+        issuePendingOtp(p);   // gửi mail trước; gửi lỗi thì không lưu gì cả
+        pendingStore.put(p);
 
-        User user = new User();
-        user.setEmail(email);
-        user.setPhone(phone);
-        user.setPasswordHash(passwordEncoder.encode(req.password()));
-        user.setFullName(req.fullName().trim());
-        user.setGender(blankToNull(req.gender()));
-        user.setStatus(UserStatus.ACTIVE);
-        user.setEmailVerified(false);
-        userRepository.save(user);
+        return new UserResponse(null, email, phone, p.fullName, p.gender, null, UserStatus.ACTIVE, false,
+                List.of(RoleName.STUDENT), null, null, studentCode, p.className, p.facultyName);
+    }
 
-        userRoleRepository.save(new UserRole(user, studentRole, null));
-        studentProfileWriter.insert(user.getId(), studentCode, user.getFullName(),
-                blankToNull(req.className()), blankToNull(req.facultyName()), phone, email);
+    /** Sinh OTP mới cho đăng ký đang chờ và gửi mail. */
+    private void issuePendingOtp(PendingRegistrationStore.Pending p) {
+        LocalDateTime now = LocalDateTime.now();
+        long ttl = props.otp().ttlMinutes();
+        String code = String.format("%06d", RANDOM.nextInt(1_000_000));
+        mailService.sendOtp(p.email, code, OtpPurpose.VERIFY_EMAIL, ttl);
+        synchronized (p) {
+            p.otpCode = code;
+            p.attempts = 0;
+            p.otpExpiresAt = now.plusMinutes(ttl);
+            p.lastSentAt = now;
+            p.dropAt = now.plusMinutes(ttl + 30);
+        }
+    }
 
-        otpService.issue(user, OtpPurpose.VERIFY_EMAIL);
-        return toResponse(user, List.of(RoleName.STUDENT));
+    private void checkResendCooldown(PendingRegistrationStore.Pending p) {
+        LocalDateTime nextAllowed = p.lastSentAt.plusSeconds(props.otp().resendSeconds());
+        LocalDateTime now = LocalDateTime.now();
+        if (nextAllowed.isAfter(now)) {
+            long wait = Math.max(1, Duration.between(now, nextAllowed).toSeconds());
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Vui lòng đợi " + wait + " giây trước khi yêu cầu mã mới");
+        }
+    }
+
+    /** Kiểm tra OTP của đăng ký đang chờ; đúng thì tạo tài khoản thật (đã xác thực) trong database. */
+    private void completePendingRegistration(PendingRegistrationStore.Pending p, String code) {
+        synchronized (p) {
+            LocalDateTime now = LocalDateTime.now();
+            int max = props.otp().maxAttempts();
+            if (p.otpExpiresAt.isBefore(now)) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "Mã OTP đã hết hạn. Vui lòng gửi lại mã mới");
+            }
+            if (p.attempts >= max) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "Bạn đã nhập sai quá nhiều lần. Vui lòng gửi lại mã mới");
+            }
+            boolean match = code != null && MessageDigest.isEqual(
+                    p.otpCode.getBytes(StandardCharsets.UTF_8), code.getBytes(StandardCharsets.UTF_8));
+            if (!match) {
+                p.attempts++;
+                int left = max - p.attempts;
+                if (left <= 0) {
+                    throw new BusinessException(HttpStatus.BAD_REQUEST, "Bạn đã nhập sai quá nhiều lần. Vui lòng gửi lại mã mới");
+                }
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "Mã OTP không đúng. Còn " + left + " lần thử");
+            }
+
+            // Kiểm tra trùng lần cuối: trong lúc chờ OTP có thể đã có người khác dùng email/SĐT/mã sinh viên này
+            if (userRepository.existsByEmailIgnoreCase(p.email)
+                    || (p.phone != null && userRepository.existsByPhone(p.phone))
+                    || studentProfileWriter.existsByStudentCode(p.studentCode)) {
+                pendingStore.remove(p);
+                throw new DuplicateResourceException(
+                        "Email, số điện thoại hoặc mã sinh viên này vừa được dùng để đăng ký. Vui lòng đăng ký lại");
+            }
+
+            Role studentRole = roleRepository.findByName(RoleName.STUDENT).orElseThrow(() ->
+                    new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "Chưa khởi tạo vai trò STUDENT trong database"));
+
+            User user = new User();
+            user.setEmail(p.email);
+            user.setPhone(p.phone);
+            user.setPasswordHash(p.passwordHash);
+            user.setFullName(p.fullName);
+            user.setGender(p.gender);
+            user.setStatus(UserStatus.ACTIVE);
+            user.setEmailVerified(true);
+            userRepository.save(user);
+
+            userRoleRepository.save(new UserRole(user, studentRole, null));
+            studentProfileWriter.insert(user.getId(), p.studentCode, user.getFullName(),
+                    p.className, p.facultyName, p.phone, p.email);
+            pendingStore.remove(p);
+        }
     }
 
     @Transactional(noRollbackFor = BusinessException.class)
     public void verifyEmail(VerifyEmailRequest req) {
+        PendingRegistrationStore.Pending pending = pendingStore.get(normalizeEmail(req.email()));
+        if (pending != null) {
+            completePendingRegistration(pending, req.otp());
+            return;
+        }
         User user = userRepository.findByEmailIgnoreCase(normalizeEmail(req.email()))
                 .orElseThrow(AuthService::invalidOtp);
         if (user.isEmailVerified()) {
@@ -136,6 +244,14 @@ public class AuthService {
     @Transactional
     public void resendOtp(ResendOtpRequest req) {
         OtpPurpose purpose = req.purpose() == null ? OtpPurpose.VERIFY_EMAIL : req.purpose();
+        if (purpose == OtpPurpose.VERIFY_EMAIL) {
+            PendingRegistrationStore.Pending pending = pendingStore.get(normalizeEmail(req.email()));
+            if (pending != null) {
+                synchronized (pending) { checkResendCooldown(pending); }
+                issuePendingOtp(pending);
+                return;
+            }
+        }
         userRepository.findByEmailIgnoreCase(normalizeEmail(req.email()))
                 .filter(u -> UserStatus.ACTIVE.equals(u.getStatus()))
                 .filter(u -> purpose == OtpPurpose.RESET_PASSWORD || !u.isEmailVerified())
@@ -229,7 +345,7 @@ public class AuthService {
         return toResponse(user, userRoleRepository.findRoleNamesByUserId(userId));
     }
 
-    /** Cập nhật hồ sơ của chính mình. Email và mã sinh viên không đổi qua đây. */
+    /** Cập nhật hồ sơ của chính mình. Email không đổi qua đây; mã sinh viên đổi được nhưng không được trùng. */
     @Transactional
     public UserResponse updateProfile(Integer userId, UpdateProfileRequest req) {
         User user = userRepository.findById(userId).orElseThrow(() ->
@@ -241,6 +357,14 @@ public class AuthService {
         user.setFullName(req.fullName().trim());
         user.setPhone(phone);
         user.setGender(blankToNull(req.gender()));
+        String newCode = blankToNull(req.studentCode());
+        Map<String, Object> current = studentProfileWriter.findByUserId(userId);
+        if (current != null && newCode != null && !newCode.equals(current.get("student_code"))) {
+            if (studentProfileWriter.existsByStudentCode(newCode)) {
+                throw new DuplicateResourceException("Mã sinh viên này đã có tài khoản");
+            }
+            studentProfileWriter.updateStudentCode(userId, newCode);
+        }
         studentProfileWriter.updateProfile(userId, user.getFullName(),
                 blankToNull(req.className()), blankToNull(req.facultyName()), phone);
         return toResponse(user, userRoleRepository.findRoleNamesByUserId(userId));

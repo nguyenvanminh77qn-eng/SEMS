@@ -19,9 +19,9 @@
     $('faculty').value = me.faculty || '';
     $('phone').value = me.phone || '';
     $('email').value = me.email || '';
-    // Email và mã sinh viên là định danh tài khoản nên không sửa ở đây
-    $('email').readOnly = true; $('studentid').readOnly = true;
-    $('email').title = 'Email đăng nhập, không đổi được'; $('studentid').title = 'Mã sinh viên không đổi được';
+    // Email là định danh đăng nhập nên không sửa ở đây; mã sinh viên thì sửa được
+    $('email').readOnly = true;
+    $('email').title = 'Email đăng nhập, không đổi được';
     var g = document.querySelector('input[name="gender"][value="' + (me.gender || 'Nam') + '"]');
     if (g) g.checked = true;
   }
@@ -57,7 +57,6 @@
     });
   });
 
-  A.pwMeter($('new1'));
 
   document.querySelectorAll('.eye').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -144,7 +143,7 @@
     var sid = $('studentid').value.trim(), ph = $('phone').value.replace(/\s/g, '');
     var ok = [
       err('fullname', $('fullname').value.trim() ? '' : 'Nhập họ và tên'),
-      err('studentid', !sid || /^\d+$/.test(sid) ? '' : 'Mã sinh viên chỉ gồm chữ số'),
+      err('studentid', me.role !== 'student' ? '' : !sid ? 'Nhập mã sinh viên' : !/^\d+$/.test(sid) ? 'Mã sinh viên chỉ gồm chữ số' : sid.length > 20 ? 'Mã sinh viên tối đa 20 chữ số' : ''),
       err('phone', !ph || /^0\d{9}$/.test(ph) ? '' : 'Nhập 10 số, bắt đầu bằng 0'),
       err('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').value.trim()) ? '' : 'Email chưa đúng định dạng')
     ].every(Boolean);
