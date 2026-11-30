@@ -15,7 +15,7 @@
 
   const els = {
     select: $("eventSelect"), status: $("eventStatus"), steps: $("steps"),
-    camera: $("camera"), video: $("video"), scanBtn: $("scanBtn"),
+    camera: $("camera"), video: $("video"), scanBtn: $("scanBtn"), uploadQrBtn: $("uploadQrBtn"), qrFile: $("qrFile"),
     warn: $("msgWarn"), ok: $("msgOk"), err: $("msgErr"), list: $("statusList"),
     backdrop: $("backdrop"), close: $("modalClose"), confirm: $("confirmBtn"),
     fName: $("fName"), fMssv: $("fMssv"), fEvent: $("fEvent"), fPhoto: $("fPhoto"),
@@ -91,7 +91,7 @@
   async function startCam() {
     setMsg(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setMsg("err", "Trình duyệt này không hỗ trợ camera hoặc trang chưa chạy trên https. Hãy mở bằng Chrome/Safari trên điện thoại, hoặc liên hệ ban tổ chức để được điểm danh thủ công.");
+      setMsg("err", "Trình duyệt này không hỗ trợ camera hoặc trang chưa chạy trên https. Hãy mở bằng Chrome/Safari trên điện thoại, hoặc bấm “Chọn ảnh QR từ máy” để chọn ảnh mã QR có sẵn.");
       return;
     }
     try {
@@ -115,11 +115,86 @@
         } catch (e) { /* bỏ qua khung hình lỗi */ }
       }, 300);
     } else {
-      setMsg("warn", "Trình duyệt này chưa hỗ trợ đọc mã QR tự động. Hãy dùng Chrome trên Android, hoặc dùng mục “Thử nghiệm không cần camera” bên dưới.");
+      setMsg("warn", "Trình duyệt này chưa hỗ trợ đọc mã QR tự động. Hãy dùng Chrome trên Android, hoặc bấm “Chọn ảnh QR từ máy” để chọn ảnh mã QR có sẵn.");
     }
   }
 
   els.scanBtn.addEventListener("click", () => (stream ? stopCam() : startCam()));
+
+  /* ---------- Chọn ảnh QR từ máy (dùng khi không có camera / dùng laptop) ---------- */
+  const JSQR_URL = "https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js";
+  let jsqrPromise = null;
+  function loadJsQR() {
+    if (window.jsQR) return Promise.resolve(window.jsQR);
+    if (!jsqrPromise) {
+      jsqrPromise = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = JSQR_URL;
+        s.onload = () => resolve(window.jsQR);
+        s.onerror = () => { jsqrPromise = null; reject(new Error("load jsQR")); };
+        document.head.appendChild(s);
+      });
+    }
+    return jsqrPromise;
+  }
+
+  function loadImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+      img.src = url;
+    });
+  }
+
+  // Trả về nội dung mã QR trong ảnh, hoặc null nếu không đọc được
+  async function decodeQrFromFile(file) {
+    const img = await loadImage(file);
+    const w0 = img.naturalWidth, h0 = img.naturalHeight;
+
+    if ("BarcodeDetector" in window) {
+      try {
+        const codes = await new window.BarcodeDetector({ formats: ["qr_code"] }).detect(img);
+        if (codes.length) return codes[0].rawValue;
+      } catch (e) { /* chuyển sang jsQR */ }
+    }
+
+    const jsQR = await loadJsQR();
+    for (const max of [1200, 800, 500, 1800]) {
+      const scale = Math.min(1, max / Math.max(w0, h0));
+      const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h);
+      const res = jsQR(data.data, w, h, { inversionAttempts: "attemptBoth" });
+      if (res && res.data) return res.data;
+    }
+    return null;
+  }
+
+  els.uploadQrBtn.addEventListener("click", () => els.qrFile.click());
+  els.qrFile.addEventListener("change", async () => {
+    const f = els.qrFile.files[0];
+    els.qrFile.value = "";
+    if (!f) return;
+    if (!f.type.startsWith("image/")) { setMsg("err", "Chỉ nhận file ảnh (JPG, PNG). Hãy chọn lại ảnh mã QR."); return; }
+    stopCam();
+    setMsg("warn", "Đang đọc mã QR từ ảnh...");
+    els.uploadQrBtn.disabled = true;
+    try {
+      const payload = await decodeQrFromFile(f);
+      if (payload == null) { setMsg("err", "Không đọc được mã QR trong ảnh này. Hãy chọn ảnh rõ nét, chứa đủ mã QR."); return; }
+      handleScan(payload);
+    } catch (e) {
+      setMsg("err", "Không thể đọc ảnh. Hãy thử ảnh khác, hoặc kiểm tra kết nối mạng rồi thử lại.");
+    } finally {
+      els.uploadQrBtn.disabled = false;
+    }
+  });
 
   /* ---------- Kiểm tra mã QR ---------- */
   // Trả về { ok:true } hoặc { ok:false, msg:"..." }

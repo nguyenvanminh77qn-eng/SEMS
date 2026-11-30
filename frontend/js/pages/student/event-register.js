@@ -41,7 +41,7 @@
     const pct = Math.min(100, Math.round((i.registered / i.total) * 100));
     return (
       '<aside class="card pad"><h2 class="card-title">Số chỗ</h2>' +
-      '<p class="seats"><b>' + ev.seats + "</b> chỗ còn lại</p>" +
+      '<p class="seats"><b>' + ev.seats + "</b> chỗ còn lại" + (ev.seats <= 0 ? " - đã hết chỗ" : "") + "</p>" +
       '<div class="progress" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Tỷ lệ đăng ký"><span style="width:' + pct + '%"></span></div>' +
       '<p class="muted small">' + i.registered + " / " + i.total + " sinh viên đã đăng ký</p></aside>"
     );

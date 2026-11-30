@@ -42,11 +42,11 @@
 
 @keyframes sweep { from { top: 22%; } to { top: 78%; } }
 
-.camera .hint { position: relative; z-index: 1; text-align: left; font-size: 14px; max-width: 220px; line-height: 1.5; margin-top: 70px; }
+.camera .hint { position: relative; z-index: 1; text-align: left; font-size: 14px; max-width: 260px; line-height: 1.5; margin-top: 70px; }
 
 .camera.is-on .hint { display: none; }
 
-.scan-actions { display: flex; justify-content: center; margin: 20px 0; }
+.scan-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 20px 0; }
 
 .help { font-size: 13.5px; color: var(--muted); margin-top: 12px; }
 

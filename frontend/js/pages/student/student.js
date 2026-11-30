@@ -96,6 +96,10 @@ window.QN = (function () {
 
 
   /* ---------- Đăng ký / hủy đăng ký (lưu localStorage, chồng lên dữ liệu mẫu) ---------- */
+  // Sức chứa gốc của từng sự kiện - lấy TRƯỚC khi trừ chỗ đã đăng ký, để tổng số chỗ không bị đổi theo
+  const BASE_SEATS = {};
+  events.forEach((e) => { BASE_SEATS[e.id] = e.seats; });
+
   const REG_KEY = "qn_regs";
   let overlay = {};
   try { overlay = JSON.parse(localStorage.getItem(REG_KEY)) || {}; } catch (e) { overlay = {}; }
@@ -111,7 +115,7 @@ window.QN = (function () {
     const ev = byId(id);
     const was = myRegs[id] === "registered", now = status === "registered";
     if (was && !now) ev.seats++;
-    if (!was && now) ev.seats--;
+    if (!was && now) ev.seats = Math.max(0, ev.seats - 1);
     myRegs[id] = status;
     overlay[id] = status;
     try { localStorage.setItem(REG_KEY, JSON.stringify(overlay)); } catch (e) { /* bỏ qua */ }
@@ -121,6 +125,12 @@ window.QN = (function () {
   function nowDemo() {
     const n = new Date();
     return new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate(), n.getHours(), n.getMinutes());
+  }
+
+  // Như nowDemo() nhưng có cả giây - dùng cho đồng hồ đếm ngược
+  function nowDemoSec() {
+    const n = new Date();
+    return new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate(), n.getHours(), n.getMinutes(), n.getSeconds());
   }
 
   /* ---------- Thông tin mở rộng của sự kiện ---------- */
@@ -135,7 +145,8 @@ window.QN = (function () {
     const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
     const end = new Date(start.getTime() + 3 * 3600000);          // mặc định kéo dài 3 giờ
     const deadline = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 17, 0); // 1 ngày trước, 17:00
-    const total = TOTAL[ev.id] || ev.seats + 20 + ((ev.id * 7) % 30);
+    const base = BASE_SEATS[ev.id] != null ? BASE_SEATS[ev.id] : ev.seats;
+    const total = TOTAL[ev.id] || base + 20 + ((ev.id * 7) % 30);
     return {
       start, end, deadline, total,
       registered: Math.max(0, total - ev.seats),
@@ -184,7 +195,7 @@ window.QN = (function () {
   function flash(msg) { try { sessionStorage.setItem("qn_flash", msg); } catch (e) { /* bỏ qua */ } }
   function takeFlash() { try { const m = sessionStorage.getItem("qn_flash"); sessionStorage.removeItem("qn_flash"); return m; } catch (e) { return null; } }
 
-  return { setReg, nowDemo, info, conflictOf, checkRegister, canCancel, icon, flash, takeFlash, TODAY, TYPES, student, events, myRegs, notifications, pad, dayStart, parseDate, toKey, fmtDMY, statusOf, STATUS_LABEL, norm, esc, byId, dateTile, typeTag, statusTag, pointsTag };
+  return { setReg, nowDemo, nowDemoSec, info, conflictOf, checkRegister, canCancel, icon, flash, takeFlash, TODAY, TYPES, student, events, myRegs, notifications, pad, dayStart, parseDate, toKey, fmtDMY, statusOf, STATUS_LABEL, norm, esc, byId, dateTile, typeTag, statusTag, pointsTag };
 })();
 /* ==========================================================
    JS dùng chung: thanh điều hướng, breadcrumb, toast
