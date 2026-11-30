@@ -22,7 +22,7 @@
     photoErr: $("photoErr"), uploadInner: $("uploadInner"),
   };
 
-  const KEY = "qn_attend";
+  const KEY = Q.userKey("qn_attend");
   let attend = {};
   try { attend = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { attend = {}; }
   const saveAttend = () => { try { localStorage.setItem(KEY, JSON.stringify(attend)); } catch (e) { /* bỏ qua */ } };
