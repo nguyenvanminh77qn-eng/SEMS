@@ -503,6 +503,7 @@
       item('my-events.html', 'Sự kiện của tôi', 'Vui lòng đăng nhập để xem sự kiện của bạn.') +
       '</div></div>' +
       navLink('calendar', STUDENT + 'activity-calendar.html', 'Lịch hoạt động', 'Vui lòng đăng nhập để xem lịch hoạt động.') +
+      navLink('news', STUDENT + 'news.html', 'Tin tức') +
       navLink('notices', STUDENT + 'notifications.html', 'Thông báo') +
       '</nav><div class="nav-actions">' + actions + '</div></div></header>';
   }

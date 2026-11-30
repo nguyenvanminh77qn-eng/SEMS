@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tin tức - Cổng thông tin sinh viên Đại học Quy Nhơn</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/pages/student/student.css">
+  <link rel="stylesheet" href="../../css/pages/student/news.css">
+</head>
+<body data-nav="news">
+  <div id="siteHeaderSlot"></div>
+
+  <main class="container">
+    <nav class="crumbs" aria-label="Đường dẫn">
+      <a class="back" href="#" data-back>&lsaquo; Quay lại</a>
+      <span class="sep">/</span><a href="../auth/home.html">Trang chủ</a>
+      <span class="sep">/</span><span aria-current="page">Tin tức</span>
+    </nav>
+
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Tin tức</h1>
+        <p class="page-sub" id="newsInfo"></p>
+      </div>
+      <div class="news-search">
+        <label class="sr-only" for="newsSearch">Tìm tin tức</label>
+        <input class="input" id="newsSearch" type="search" placeholder="Tìm theo tiêu đề, nội dung..." autocomplete="off">
+      </div>
+    </div>
+
+    <div class="seg news-cats" id="newsCats" role="group" aria-label="Lọc theo chuyên mục"></div>
+
+    <section id="newsFeatured" aria-live="polite"></section>
+    <section class="news-grid" id="newsGrid" aria-live="polite"></section>
+    <nav class="pagination" id="pagination" aria-label="Phân trang"></nav>
+  </main>
+
+  <script src="../../js/pages/student/student.js"></script>
+  <script src="../../js/pages/student/news-data.js"></script>
+  <script src="../../js/pages/student/news.js"></script>
+</body>
+</html>

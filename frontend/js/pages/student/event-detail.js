@@ -72,7 +72,7 @@
     return (
       '<aside class="card aside"><h2 class="aside-title">Đăng ký tham gia</h2>' +
       '<div id="countdown"></div>' +
-      '<p class="seats"><b>' + ev.seats + "</b> chỗ còn lại</p>" +
+      '<p class="seats"><b>' + ev.seats + "</b> chỗ còn lại" + (ev.seats <= 0 ? " - đã hết chỗ" : "") + "</p>" +
       '<p class="muted small">' + i.registered + "/" + i.total + " sinh viên đã đăng ký</p>" +
       '<div class="progress" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Tỷ lệ đăng ký"><span style="width:' + pct + '%"></span></div>' +
       '<div class="stack">' + buttons + "</div>" +
@@ -89,7 +89,7 @@
       '<section class="card pad"><div class="ev-tags">' + Q.typeTag(ev) + Q.pointsTag(ev) + Q.statusTag(ev) + "</div>" +
       '<h1 class="page-title" style="margin-top:12px">' + esc(ev.title) + "</h1>" +
       '<dl class="info-grid">' +
-      "<div><dt>Thời gian</dt><dd>" + i.range + "</dd></div>" +
+      "<div><dt>Thời gian</dt><dd>" + i.range + '<div class="time-cd" id="timeCountdown" aria-live="off"></div></dd></div>' +
       "<div><dt>Địa điểm</dt><dd>" + esc(ev.place) + ", Đại học Quy Nhơn</dd></div>" +
       "<div><dt>Điểm rèn luyện</dt><dd>" + (i.points ? '<span class="pts">+' + i.points + " điểm</span>" : "Không có") + "</dd></div>" +
       "<div><dt>Đơn vị tổ chức</dt><dd>" + esc(i.organizer) + "</dd></div></dl></section>" +
@@ -105,21 +105,32 @@
     tickCountdown();
   }
 
-  /* Đếm ngược đến lúc sự kiện bắt đầu */
+  /* Đếm ngược đến lúc sự kiện bắt đầu (cập nhật mỗi giây) */
   function tickCountdown() {
     const el = document.getElementById("countdown");
-    if (!el) return;
-    const diff = i.start - Q.nowDemo();
-    if (Q.statusOf(ev) === "ended" || Q.nowDemo() > i.end) {
-      el.innerHTML = '<p class="muted">Sự kiện đã kết thúc.</p>';
-      return;
+    const inline = document.getElementById("timeCountdown");
+    if (!el && !inline) return;
+    const now = Q.nowDemoSec();
+    const diff = i.start - now;
+    let big, small;
+    if (now > i.end) {
+      big = '<p class="muted">Sự kiện đã kết thúc.</p>';
+      small = "Sự kiện đã kết thúc";
+    } else if (diff <= 0) {
+      big = '<p class="live-now">Sự kiện đang diễn ra</p>';
+      const left = Math.max(0, Math.floor((i.end - now) / 1000));
+      small = "Đang diễn ra - còn " + Math.floor(left / 3600) + " giờ " + Q.pad(Math.floor((left % 3600) / 60)) + " phút " + Q.pad(left % 60) + " giây nữa kết thúc";
+    } else {
+      const s = Math.floor(diff / 1000);
+      const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      const box = (n, l) => "<div><b>" + Q.pad(n) + "</b><span>" + l + "</span></div>";
+      big = '<p class="muted small" style="margin:0 0 6px">Bắt đầu sau</p><div class="countdown">' + box(d, "ngày") + box(h, "giờ") + box(m, "phút") + box(sec, "giây") + "</div>";
+      small = "Bắt đầu sau " + d + " ngày " + Q.pad(h) + ":" + Q.pad(m) + ":" + Q.pad(sec);
     }
-    if (diff <= 0) { el.innerHTML = '<p class="live-now">Sự kiện đang diễn ra</p>'; return; }
-    const d = Math.floor(diff / 86400000), h = Math.floor((diff % 86400000) / 3600000), m = Math.floor((diff % 3600000) / 60000);
-    const box = (n, l) => '<div><b>' + n + "</b><span>" + l + "</span></div>";
-    el.innerHTML = '<p class="muted small" style="margin:0 0 6px">Bắt đầu sau</p><div class="countdown">' + box(d, "ngày") + box(h, "giờ") + box(m, "phút") + "</div>";
+    if (el) el.innerHTML = big;
+    if (inline) inline.textContent = small;
   }
-  setInterval(tickCountdown, 30000);
+  setInterval(tickCountdown, 1000);
 
   page.addEventListener("click", (e) => {
     const b = e.target.closest("[data-tab]");

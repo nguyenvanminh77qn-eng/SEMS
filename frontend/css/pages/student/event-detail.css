@@ -14,7 +14,9 @@
 
 .hero.t-hoc-thuat { background: linear-gradient(135deg, #1a4aa0, #4b8ee8); }
 
-.countdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.countdown { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+.time-cd { margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--blue, #1f5fcf); font-variant-numeric: tabular-nums; }
 
 .countdown div { background: var(--ink); color: #fff; border-radius: 10px; text-align: center; padding: 10px 4px; }
 

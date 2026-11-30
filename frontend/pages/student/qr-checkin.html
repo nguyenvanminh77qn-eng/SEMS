@@ -43,11 +43,15 @@
         <video id="video" playsinline muted></video>
         <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
         <span class="scanline"></span>
-        <p class="hint">Camera điện thoại quét mã QR do ban tổ chức hiển thị</p>
+        <p class="hint">Dùng camera quét mã QR do ban tổ chức hiển thị, hoặc chọn ảnh mã QR từ máy (khi dùng laptop)</p>
       </div>
 
       <div class="scan-actions">
         <button class="btn btn-primary" id="scanBtn" type="button">Bắt đầu quét</button>
+        <button class="btn" id="uploadQrBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Chọn ảnh QR từ máy
+        </button>
+        <input type="file" id="qrFile" accept="image/*" hidden>
       </div>
 
       <div class="alert alert-warn" id="msgWarn" hidden role="status"></div>
