@@ -34,7 +34,6 @@
     $(id).addEventListener('input', function () { err(id, ''); });
   });
 
-  A.pwMeter($('password'));
 
   // Quay lại: lùi một bước; bước đầu thì về trang chủ
   $('back').addEventListener('click', function (e) {
@@ -94,8 +93,23 @@
       err('password2', p2 && p2 === p ? '' : 'Mật khẩu nhập lại chưa khớp')
     ].every(Boolean);
     if (!ok) { A.toast('error', $('e-regEmail').textContent || $('e-password').textContent || 'Vui lòng kiểm tra lại thông tin tài khoản.'); A.focusFirstError($('f1')); return; }
-    $('email').value = em;
-    show('step2');
+    // Kiểm tra email đã đăng ký chưa ngay tại bước 1 (nếu không kiểm tra được thì để máy chủ báo ở bước tạo tài khoản)
+    var btn1 = $('f1').querySelector('.submit');
+    busy = true;
+    A.setLoading(btn1, true, 'Đang kiểm tra...');
+    A.api.checkEmail(em).then(function (res) {
+      busy = false;
+      A.setLoading(btn1, false);
+      if (res.ok && res.exists) {
+        var msg = 'Email này đã được đăng ký. Hãy đăng nhập hoặc dùng chức năng quên mật khẩu';
+        err('regEmail', msg);
+        A.toast('error', msg);
+        A.focusFirstError($('f1'));
+        return;
+      }
+      $('email').value = em;
+      show('step2');
+    });
   });
 
   // Gửi lại OTP

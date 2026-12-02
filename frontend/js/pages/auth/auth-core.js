@@ -18,7 +18,7 @@
   var CONFIG = window.SEMS_AUTH_CONFIG = Object.assign({
     apiBase: 'http://' + (location.hostname || 'localhost') + ':8080/api/v1',   // địa chỉ backend
     timeoutMs: 20000,         // quá thời gian này coi như mất kết nối
-    otpResendSec: 60          // chờ 60 giây mới được gửi lại OTP (khớp app.otp.resend-seconds ở backend)
+    otpResendSec: 300         // chờ 300 giây (5 phút) mới được gửi lại OTP (khớp app.otp.resend-seconds ở backend)
   }, window.SEMS_AUTH_CONFIG || {});
 
   // Trang đích sau khi đăng nhập (đường dẫn tính từ pages/auth/): mỗi vai trò vào thẳng trang của mình.
@@ -127,7 +127,7 @@
 
   // Tên trường backend -> id ô nhập trên giao diện
   var F_REGISTER = { email: 'regEmail', password: 'password', fullName: 'fullname', studentCode: 'studentid', className: 'class', facultyName: 'faculty', phone: 'phone' };
-  var F_PROFILE = { fullName: 'fullname', phone: 'phone', className: 'class', facultyName: 'faculty' };
+  var F_PROFILE = { fullName: 'fullname', phone: 'phone', className: 'class', facultyName: 'faculty', studentCode: 'studentid' };
   var F_PASSWORD = { currentPassword: 'old', newPassword: 'new1' };
   var F_RESET = { email: 'email', otp: 'otp', newPassword: 'password' };
   var F_OTP = { otp: 'otp', email: 'email' };
@@ -172,6 +172,13 @@
         startSession(user, !!remember, d);
         return { ok: true, user: user };
       }).catch(netFail);
+    },
+
+    // GET /auth/check-email : email đã đăng ký chưa -> { ok:true, exists } (lỗi mạng/máy chủ: ok:false)
+    checkEmail: function (email) {
+      return rawFetch('GET', '/auth/check-email?email=' + encodeURIComponent(String(email || '').trim())).then(function (r) {
+        return ok2xx(r) && r.body && r.body.result ? { ok: true, exists: !!r.body.result.exists } : { ok: false };
+      }).catch(function () { return { ok: false }; });
     },
 
     // POST /auth/register : tạo tài khoản (chưa đăng nhập được) và gửi OTP xác thực email
@@ -252,6 +259,7 @@
         gender: patch.gender || cur.gender
       };
       if (cur.role === 'student') {
+        body.studentCode = String(patch.studentid != null ? patch.studentid : cur.studentid).trim();
         body.className = patch.cls != null ? patch.cls : cur.cls;
         body.facultyName = patch.faculty != null ? patch.faculty : cur.faculty;
       }
@@ -496,7 +504,7 @@
       '</div></div>' +
       navLink('calendar', STUDENT + 'activity-calendar.html', 'Lịch hoạt động', 'Vui lòng đăng nhập để xem lịch hoạt động.') +
       navLink('news', STUDENT + 'news.html', 'Tin tức') +
-      navLink('notices', STUDENT + 'notifications.html', 'Thông báo', 'Vui lòng đăng nhập để xem thông báo.') +
+      navLink('notices', STUDENT + 'notifications.html', 'Thông báo') +
       '</nav><div class="nav-actions">' + actions + '</div></div></header>';
   }
 

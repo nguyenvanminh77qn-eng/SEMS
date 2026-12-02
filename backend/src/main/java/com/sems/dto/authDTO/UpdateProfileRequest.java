@@ -5,8 +5,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Cập nhật hồ sơ của chính mình (PATCH /api/v1/auth/me). Email và mã sinh viên không đổi qua API này.
- * className và facultyName chỉ có tác dụng với tài khoản sinh viên.
+ * Cập nhật hồ sơ của chính mình (PATCH /api/v1/auth/me). Email không đổi qua API này.
+ * studentCode, className và facultyName chỉ có tác dụng với tài khoản sinh viên; studentCode để trống = giữ nguyên.
  */
 public record UpdateProfileRequest(
         @NotBlank(message = "Họ và tên không được để trống")
@@ -23,6 +23,10 @@ public record UpdateProfileRequest(
         String className,
 
         @Size(max = 150, message = "Khoa tối đa 150 ký tự")
-        String facultyName
+        String facultyName,
+
+        @Size(max = 20, message = "Mã sinh viên tối đa 20 ký tự")
+        @Pattern(regexp = "^(\\d+)?$", message = "Mã sinh viên chỉ gồm chữ số")
+        String studentCode
 ) {
 }
