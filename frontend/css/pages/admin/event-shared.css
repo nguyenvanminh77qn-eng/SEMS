@@ -163,8 +163,23 @@
 
 /* Modal: giới hạn chiều cao theo màn hình, nội dung bên trong cuộn riêng */
 
+#modalEvent .modal-content,
+#modalNews .modal-content {
+  padding: 0;
+  overflow: hidden;
+}
+
+#modalEvent .modal-header,
+#modalNews .modal-header {
+  padding: 18px 28px 14px;
+}
+
+#modalEvent .modal-body,
+#modalNews .modal-body {
+  padding: 16px 28px 22px;
+}
+
 .ev-modal-body {
-  padding: 6px 2px 4px;
   max-height: calc(100vh - 135px);
   overflow-y: auto;
   scrollbar-width: thin;

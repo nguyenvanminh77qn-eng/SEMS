@@ -4,19 +4,20 @@
  */
 document.addEventListener('DOMContentLoaded', () => {
 
-  const {
+const {
     qs, qsa, esc, fmt, icon, hydrateIcons, ORGANIZER_NAMES, FALLBACK_IMAGE, IMG_ONERROR,
     store, getEvent, liveEvents, getStatus, badge, progressBar, infoRows,
     canEdit, canDelete, canCancel, canLock, canUnlock, isEnded, deleteBlock,
-    attendanceOpen, notifyStudents, showToast, showModal, hideModal, modalHeader, slideTabs
+    attendanceOpen, notifyStudents, showToast, showModal, hideModal, modalHeader, slideTabs,
+    saveEventToMySQL
   } = SEMSEvents;
 
   const MODAL_ID = 'modalEvent';
 
   let activeFilter = 'all';
   let selectedOrganizers = [];
+  let selectedOrganizerId = null;
   let searchTimer = null;
-
 
   // ==========================================
   // 1. DANH SÁCH SỰ KIỆN
@@ -29,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <article class="ev-card ${isOff ? 'is-off' : ''}" data-open-event="${e.id}" tabindex="0" role="button" aria-label="Quản lý sự kiện ${esc(e.title)}">
         <img class="ev-img ev-card-img" src="${e.image || FALLBACK_IMAGE}" alt="" loading="lazy" decoding="async" ${IMG_ONERROR}>
         <div class="ev-card-body">
-          <div class="ev-card-top">${badge(e)}<span class="ev-card-code">#SEMS-${e.id}</span></div>
+          <div class="ev-card-top">${badge(e)}</div>
           <h3>${esc(e.title)}</h3>
           ${infoRows(e)}
           ${canEdit(e) ? `<div class="ev-card-actions">
@@ -124,15 +125,19 @@ document.addEventListener('DOMContentLoaded', () => {
               <span><b>${e.registered}</b> / ${e.capacity} người</span>
               ${progressBar(e)}
             </div>
-            <div class="ev-detail-item">
+           <div class="ev-detail-item">
               <small>Đơn vị tổ chức</small>
               <span>${esc(e.unit)}</span>
+            </div>
+            <div class="ev-detail-item">
+              <small>Điểm rèn luyện</small>
+              <span>+${e.trainingPoints ?? 0} điểm</span>
             </div>
             <div class="ev-detail-item">
               <small>Người quản lý sự kiện</small>
               <span>${(e.organizers || []).map(esc).join('<br>') || 'Chưa phân công'}</span>
             </div>
-            <div class="ev-detail-item">
+            <div class="ev-detail-item" style="grid-column: 1 / -1;">
               <small>Điểm danh và mã QR</small>
               <span>${attendanceOpen(e) ? 'Điểm danh đang mở' : 'Điểm danh đã dừng'}</span>
               <span class="ev-detail-subline">${attendanceOpen(e) ? 'Mã QR đang hiệu lực' : 'Mã QR không hiệu lực'}</span>
@@ -159,7 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ? `<p class="ev-hint">${icon('info')} ${deleteReason}</p>`
           : '<p class="ev-hint">Sự kiện chưa có người đăng ký và chưa diễn ra nên có thể xóa (xóa mềm).</p>') : ''}
         ${e.locked && !canUnlock(e) ? '<p class="ev-hint">Không thể mở khóa vì sự kiện đã quá thời gian tổ chức.</p>' : ''}
-      </div>`, 640);
+      </div>`, 760);
   }
 
 
@@ -318,18 +323,25 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
             </div>
 
+            <div class="ev-form-row">
             <div class="form-group">
               <label class="form-label">Số lượng đăng ký tối đa *</label>
-              <input class="form-control" type="number" name="capacity" min="${Math.max(1, e ? e.registered : 1)}" value="${e ? e.capacity : 100}" required>
-              <span class="ev-field-error" id="capErr"></span>
+              <input class="form-control" type="number" name="capacity" min="1" required value="${e ? e.capacity : 100}">
             </div>
+            <div class="form-group">
+              <label class="form-label">Điểm rèn luyện *</label>
+              <input class="form-control" type="number" name="trainingPoints" min="0" max="100" step="1" required value="${e ? (e.trainingPoints ?? 5) : 5}">
+            </div>
+          </div>
 
             <div class="form-group">
               <label class="form-label">Người quản lý sự kiện</label>
               <div class="ev-organizer-row">
                 <select class="form-control" id="organizerSelect">
                   <option value="">Chọn họ tên</option>
-                  ${ORGANIZER_NAMES.map(n => `<option>${n}</option>`).join('')}
+                  ${store.dbOrganizers && store.dbOrganizers.length
+                    ? store.dbOrganizers.map(o => `<option value="${esc(o.fullName)}" data-org-id="${o.id}">${esc(o.fullName)} (${esc(o.email)})</option>`).join('')
+                    : ORGANIZER_NAMES.map(n => `<option>${n}</option>`).join('')}
                 </select>
                 <button type="button" class="btn btn-outline" data-action="add-organizer">${icon('add')}Thêm</button>
               </div>
@@ -343,7 +355,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <button type="submit" class="btn btn-primary">${e ? 'Lưu thay đổi' : 'Đăng sự kiện'}</button>
           </div>
         </form>
-      </div>`, 600);
+      </div>`, 720);
 
     qs('#selectedOrganizers').innerHTML = organizerChips();
 
@@ -367,6 +379,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const old = form.dataset.id ? getEvent(form.dataset.id) : null;
     const data = Object.fromEntries(new FormData(form).entries());
     const capacity = Number(data.capacity);
+    const trainingPoints = Math.max(0, Number(data.trainingPoints) || 0);
 
     if (new Date(data.end) <= new Date(data.start)) {
       showToast('Thời gian kết thúc phải sau thời gian bắt đầu.', true);
@@ -392,10 +405,10 @@ document.addEventListener('DOMContentLoaded', () => {
       start: data.start,
       end: data.end,
       capacity,
+      trainingPoints,
       organizers: [...selectedOrganizers],
       image
     };
-
     const changes = [];
     if (old) {
       if (old.start !== data.start || old.end !== data.end) changes.push(`thời gian: ${fmt(data.start)} – ${fmt(data.end)}`);
@@ -407,6 +420,26 @@ document.addEventListener('DOMContentLoaded', () => {
       store.events = store.events.map(x => x.id === old.id ? item : x);
     } else {
       store.events.unshift(item);
+      if (typeof saveEventToMySQL === 'function') {
+        const fallbackOrgId = (store.dbOrganizers && store.dbOrganizers[0]) ? store.dbOrganizers[0].id : 2;
+        saveEventToMySQL({
+          title: item.title,
+          description: item.description,
+          location: item.location,
+          unit: item.unit,
+          start: item.start,
+          end: item.end,
+          capacity: item.capacity,
+          organizerId: selectedOrganizerId || fallbackOrgId,
+          image: item.image && !item.image.startsWith('data:') ? item.image : null
+        })
+          .then(saved => {
+            item.id = 'db-' + saved.id;
+            store.save();
+            showToast('Đã đồng bộ sự kiện mới lên MySQL!');
+          })
+          .catch(err => showToast('Lỗi đẩy lên MySQL: ' + err.message, true));
+      }
     }
 
     let sent = 0;
@@ -464,7 +497,10 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (action === 'reason') reasonModal(kind, id);
       else if (action === 'unlock') unlockEvent(id);
       else if (action === 'add-organizer') {
-        const name = qs('#organizerSelect').value;
+        const sel = qs('#organizerSelect');
+        const name = sel.value;
+        const opt = sel.options[sel.selectedIndex];
+        if (opt && opt.dataset.orgId) selectedOrganizerId = Number(opt.dataset.orgId);
         if (name && !selectedOrganizers.includes(name)) {
           selectedOrganizers.push(name);
           qs('#selectedOrganizers').innerHTML = organizerChips();
@@ -540,6 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
   hydrateIcons();
   renderEvents(false);
   store.save();
+  window.addEventListener('admin:data-loaded', () => renderEvents(false));
   slideTabs(qs('#eventFilters'));
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => slideTabs(qs('#eventFilters')));

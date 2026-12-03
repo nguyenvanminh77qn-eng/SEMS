@@ -135,4 +135,8 @@
   renderNews();
   renderNotices();
   countUp();
+  window.addEventListener('sems:events-loaded', function () {
+  renderEvents();
+  renderSpotlight();
+});
 })();

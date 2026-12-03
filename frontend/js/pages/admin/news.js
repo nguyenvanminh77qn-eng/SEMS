@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <button type="button" class="btn btn-primary" data-edit-news="${n.id}">${icon('edit')}Chỉnh sửa</button>
           <button type="button" class="btn btn-danger" data-delete-news="${n.id}">${icon('delete')}Xóa bài viết</button>
         </div>
-      </div>`);
+      </div>`, 740);
   }
 
 
@@ -108,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <button type="submit" class="btn btn-primary">${old ? 'Lưu thay đổi' : 'Đăng bài viết'}</button>
           </div>
         </form>
-      </div>`, 580);
+      </div>`, 700);
 
     // Xem trước ảnh vừa chọn
     qs('#newsImage').addEventListener('change', ev => {

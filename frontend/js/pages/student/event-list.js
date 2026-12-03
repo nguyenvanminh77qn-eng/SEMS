@@ -97,4 +97,5 @@
   });
 
   render();
+  window.addEventListener("qn:events-loaded", render);
 })();

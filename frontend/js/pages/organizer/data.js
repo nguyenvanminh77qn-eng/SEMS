@@ -180,3 +180,62 @@ const students = [
         email: "PhanVanL@qnu.edu.vn"
     }
 ];
+(async function appendOrganizerEventsFromApi() {
+    let info = null;
+    for (const st of [sessionStorage, localStorage]) {
+        try {
+            const t = JSON.parse(st.getItem('sems_tokens') || 'null');
+            if (t && t.accessToken) { info = { token: t.accessToken, refreshToken: t.refreshToken, store: st }; break; }
+        } catch (e) {}
+    }
+    if (!info) return;
+
+    let res = await fetch('http://localhost:8080/api/v1/organizer/events', {
+        headers: { 'Authorization': 'Bearer ' + info.token }
+    });
+
+    if (res.status === 401 && info.refreshToken) {
+        const rf = await fetch('http://localhost:8080/api/v1/auth/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken: info.refreshToken })
+        });
+        const rfJson = await rf.json();
+        if (rf.ok && rfJson.result && rfJson.result.accessToken) {
+            info.token = rfJson.result.accessToken;
+            info.store.setItem('sems_tokens', JSON.stringify({
+                accessToken: info.token,
+                refreshToken: rfJson.result.refreshToken || info.refreshToken,
+                exp: Date.now() + (rfJson.result.expiresIn || 900) * 1000
+            }));
+            res = await fetch('http://localhost:8080/api/v1/organizer/events', {
+                headers: { 'Authorization': 'Bearer ' + info.token }
+            });
+        }
+    }
+
+    const json = await res.json();
+    const list = Array.isArray(json.result) ? json.result : [];
+    list.forEach(e => {
+        const apiId = 'db-' + e.id;
+        if (events.some(x => x.id === apiId)) return;
+
+        const d = new Date(e.start);
+        const pad = n => String(n).padStart(2, '0');
+        events.unshift({
+            id: apiId,
+            name: e.title,
+            coverText: e.coverText || e.title.toUpperCase(),
+            status: e.timeStatus,
+            date: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`,
+            start: (e.start || '').slice(11, 16),
+            end: (e.end || '').slice(11, 16),
+            location: e.location || '',
+            organizer: e.unit || e.organizerName || '',
+            registered: e.registered || 0,
+            maximum: e.capacity || 0,
+            description: e.description || ''
+        });
+    });
+    window.dispatchEvent(new Event('organizer:events-loaded'));
+})();

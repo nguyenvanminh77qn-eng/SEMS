@@ -37,7 +37,7 @@ function openQRModal() {
 
     qrTimer = setInterval(() => {
         refreshQR();
-    }, 10 * 60 * 1000);
+    }, 15 * 1000);
 }
 
 
@@ -100,7 +100,7 @@ function refreshQR() {
 
     // Đặt lại thời gian đếm ngược
 
-    qrSeconds = 600;
+    qrSeconds = 15;
 
     clearInterval(qrCountdownTimer);
 

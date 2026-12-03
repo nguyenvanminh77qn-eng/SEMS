@@ -103,7 +103,7 @@ window.QN = (function () {
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const byId = (id) => events.find((e) => e.id === Number(id));
+  const byId = (id) => events.find((e) => String(e.id) === String(id));
 
   // HTML ô lịch: THG 10 / 22
   function dateTile(ev) {
@@ -214,8 +214,33 @@ window.QN = (function () {
   }
 
   // Lưu thông báo cần hiện ở trang kế tiếp (dùng sau khi hủy đăng ký, gửi đánh giá)
+  // Lưu thông báo cần hiện ở trang kế tiếp (dùng sau khi hủy đăng ký, gửi đánh giá)
   function flash(msg) { try { sessionStorage.setItem("qn_flash", msg); } catch (e) { /* bỏ qua */ } }
   function takeFlash() { try { const m = sessionStorage.getItem("qn_flash"); sessionStorage.removeItem("qn_flash"); return m; } catch (e) { return null; } }
+
+  // Gộp thêm sự kiện mới từ MySQL vào danh sách của cổng sinh viên
+  fetch('http://localhost:8080/api/v1/public/events')
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      var list = Array.isArray(res.result) ? res.result : [];
+      list.forEach(function (item) {
+        var apiId = 'db-' + item.id;
+        if (events.some(function (e) { return e.id === apiId; })) return;
+        var startStr = item.start || '';
+        events.unshift({
+          id: apiId,
+          title: item.title,
+          type: 'hoc-thuat',
+          date: startStr.slice(0, 10),
+          time: startStr.slice(11, 16) || '07:30',
+          place: item.location || 'Đại học Quy Nhơn',
+          seats: Math.max(0, (Number(item.capacity) || 100) - (Number(item.registered) || 0)),
+          points: true
+        });
+      });
+      window.dispatchEvent(new Event('qn:events-loaded'));
+    })
+    .catch(function () {});
 
   return { userKey, realUser, setReg, nowDemo, nowDemoSec, info, conflictOf, checkRegister, canCancel, icon, flash, takeFlash, TODAY, TYPES, student, events, myRegs, notifications, pad, dayStart, parseDate, toKey, fmtDMY, statusOf, STATUS_LABEL, norm, esc, byId, dateTile, typeTag, statusTag, pointsTag };
 })();

@@ -3,8 +3,18 @@
 // (đi cùng css/header.css)
 // ==========================================
 
-// Tên tài khoản Organizer hiển thị trong menu avatar (có thể đổi tùy ý)
-const organizerName = "Trần Minh Khoa";
+const organizerProfile = {
+    name: "Trần Minh Khoa",
+    studentId: "4551050123",
+    className: "CNTT K47B",
+    faculty: "Công nghệ thông tin",
+    phone: "0900000000",
+    account: "minhkhoa.org",
+    email: "4551050123@student.qnu.edu.vn",
+    avatar: ""
+};
+
+const organizerName = organizerProfile.name;
 
 const notifications = [
     {
@@ -112,8 +122,6 @@ function closeMenus() {
     });
 }
 
-// Bấm ra ngoài để đóng menu
-
 document.addEventListener("click", function (e) {
 
     if (!e.target.closest(".dropdown")) {
@@ -123,21 +131,144 @@ document.addEventListener("click", function (e) {
 
 
 // ------------------------------------------
+// Hồ sơ & Đổi mật khẩu (chạy local, không gọi backend)
+// ------------------------------------------
+
+function renderOrgProfileUI() {
+    const accountEl = document.getElementById("accountName");
+    if (accountEl) accountEl.textContent = organizerProfile.name;
+
+    const sideName = document.getElementById("orgSideName");
+    const sideSub = document.getElementById("orgSideSub");
+    if (sideName) sideName.textContent = organizerProfile.name;
+    if (sideSub) sideSub.textContent = `Organizer – ${organizerProfile.studentId}`;
+
+    const img = document.getElementById("orgAvatarImg");
+    const ph = document.getElementById("orgAvatarPh");
+    if (img && ph) {
+        if (organizerProfile.avatar) {
+            img.src = organizerProfile.avatar;
+            img.style.display = "block";
+            ph.style.display = "none";
+        } else {
+            img.style.display = "none";
+            ph.style.display = "block";
+        }
+    }
+
+    resetOrgInfoForm();
+}
+
+function resetOrgInfoForm() {
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val || "";
+    };
+    setVal("orgFullname", organizerProfile.name);
+    setVal("orgStudentId", organizerProfile.studentId);
+    setVal("orgClass", organizerProfile.className);
+    setVal("orgFaculty", organizerProfile.faculty);
+    setVal("orgPhone", organizerProfile.phone);
+    setVal("orgEmail", organizerProfile.email);
+}
+
+function switchOrgProfileTab(tab) {
+    const isInfo = tab === "info";
+    const panelInfo = document.getElementById("orgPanelInfo");
+    const panelPass = document.getElementById("orgPanelPass");
+    if (panelInfo) panelInfo.hidden = !isInfo;
+    if (panelPass) panelPass.hidden = isInfo;
+
+    const btnInfo = document.getElementById("orgTabInfo");
+    const btnPass = document.getElementById("orgTabPass");
+    if (btnInfo) {
+        btnInfo.style.background = isInfo ? "#1e3a8a" : "transparent";
+        btnInfo.style.color = isInfo ? "#fff" : "#334155";
+    }
+    if (btnPass) {
+        btnPass.style.background = !isInfo ? "#1e3a8a" : "transparent";
+        btnPass.style.color = !isInfo ? "#fff" : "#334155";
+    }
+}
+
+function openProfileModal(tab = "info") {
+    closeMenus();
+    renderOrgProfileUI();
+    switchOrgProfileTab(tab);
+    const modal = document.getElementById("profileModal");
+    if (modal) modal.classList.add("show");
+}
+
+function closeProfileModal() {
+    const modal = document.getElementById("profileModal");
+    if (modal) modal.classList.remove("show");
+}
+
+const profileModalEl = document.getElementById("profileModal");
+if (profileModalEl) {
+    profileModalEl.addEventListener("click", function (e) {
+        if (e.target === this) {
+            closeProfileModal();
+        }
+    });
+}
+
+const orgAvatarInputEl = document.getElementById("orgAvatarInput");
+if (orgAvatarInputEl) {
+    orgAvatarInputEl.addEventListener("change", function () {
+        const file = this.files && this.files[0];
+        this.value = "";
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+            organizerProfile.avatar = reader.result;
+            renderOrgProfileUI();
+            showToast("Đã cập nhật ảnh đại diện.");
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+const orgInfoFormEl = document.getElementById("orgInfoForm");
+if (orgInfoFormEl) {
+    orgInfoFormEl.addEventListener("submit", function (e) {
+        e.preventDefault();
+        organizerProfile.name = document.getElementById("orgFullname").value.trim() || organizerProfile.name;
+        organizerProfile.studentId = document.getElementById("orgStudentId").value.trim() || organizerProfile.studentId;
+        organizerProfile.className = document.getElementById("orgClass").value.trim();
+        organizerProfile.faculty = document.getElementById("orgFaculty").value.trim();
+        organizerProfile.phone = document.getElementById("orgPhone").value.trim();
+        renderOrgProfileUI();
+        showToast("Đã cập nhật thông tin cá nhân.");
+    });
+}
+
+const orgPassFormEl = document.getElementById("orgPassForm");
+if (orgPassFormEl) {
+    orgPassFormEl.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const oldP = document.getElementById("orgOldPass").value;
+        const n1 = document.getElementById("orgNewPass1").value;
+        const n2 = document.getElementById("orgNewPass2").value;
+        if (!oldP || !n1 || !n2) {
+            showToast("Vui lòng nhập đầy đủ các ô mật khẩu.");
+            return;
+        }
+        if (n1 !== n2) {
+            showToast("Mật khẩu nhập lại chưa khớp.");
+            return;
+        }
+        this.reset();
+        showToast("Đã cập nhật mật khẩu.");
+    });
+}
+
+
+// ------------------------------------------
 // Đăng xuất
 // ------------------------------------------
 
 function logout() {
-
     closeMenus();
-
-    openConfirm(
-        "Đăng xuất",
-        "Bạn có chắc chắn muốn đăng xuất khỏi hệ thống?",
-        "Đăng xuất",
-        () => {
-            currentEvent = null;
-            showEventPage();
-            showToast("Đã đăng xuất (bản demo chưa có trang đăng nhập).");
-        }
-    );
+    window.location.href = "../../../index.html";
 }

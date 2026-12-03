@@ -56,9 +56,8 @@ window.SEMSEvents = (function () {
     '</svg>'
   );
 
-  const img = key => `https://images.unsplash.com/${key}?w=520&q=72&auto=format&fit=crop`;
+  const img = fileName => `../../image/${fileName}`;
   const IMG_ONERROR = `onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"`;
-
 
   // ==========================================
   // 2. ICON (SVG)
@@ -101,16 +100,16 @@ window.SEMSEvents = (function () {
   // ==========================================
 
   const sampleEvents = [
-    { id: 1, title: 'Ngày hội Chào tân sinh viên 2026', description: 'Chương trình chào đón tân sinh viên với nhiều hoạt động giao lưu, kết nối và trải nghiệm câu lạc bộ.', location: 'Sân trường Đại học Quy Nhơn', start: at(5, 7, 30), end: at(5, 11, 30), capacity: 500, registered: 320, unit: 'Phòng Công tác sinh viên', organizers: ['Nguyễn Minh Anh', 'Trần Quốc Bảo'], attendance: 0, absent: 0, image: img('photo-1523580494863-6f3031224c94') },
-    { id: 2, title: 'Workshop Kỹ năng nghiên cứu khoa học', description: 'Chia sẻ phương pháp tìm kiếm tài liệu, xây dựng đề cương và trình bày kết quả nghiên cứu.', location: 'Hội trường A', start: at(1, 13, 30), end: at(1, 16, 30), capacity: 180, registered: 96, unit: 'Khoa Công nghệ thông tin', organizers: ['Lê Hoàng Nam'], attendance: 0, absent: 0, image: img('photo-1517245386807-bb43f82c33c4') },
-    { id: 3, title: 'Ngày hội Hiến máu tình nguyện', description: 'Hoạt động hiến máu nhân đạo, lan tỏa tinh thần sẻ chia trong cộng đồng sinh viên.', location: 'Nhà đa năng', start: at(-5, 7), end: at(-5, 11), capacity: 250, registered: 220, unit: 'Đoàn Thanh niên', organizers: ['Phạm Thu Hà', 'Võ Đức Thành'], attendance: 198, absent: 22, image: img('photo-1615461066841-6116e61058f4') },
-    { id: 4, title: 'Cuộc thi Ý tưởng khởi nghiệp sinh viên', description: 'Sân chơi dành cho sinh viên trình bày ý tưởng sáng tạo và mô hình khởi nghiệp.', location: 'Phòng hội thảo B', start: at(0, 0, 1), end: at(0, 23, 59), capacity: 120, registered: 80, unit: 'Trung tâm Hỗ trợ sinh viên', organizers: ['Nguyễn Minh Anh'], attendance: 72, absent: 8, image: img('photo-1556761175-b413da4baf72') },
+    { id: 1, title: 'Ngày hội Chào tân sinh viên 2026', description: 'Chương trình chào đón tân sinh viên với nhiều hoạt động giao lưu, kết nối và trải nghiệm câu lạc bộ.', location: 'Sân trường Đại học Quy Nhơn', start: at(5, 7, 30), end: at(5, 11, 30), capacity: 500, registered: 320, unit: 'Phòng Công tác sinh viên', organizers: ['Nguyễn Minh Anh', 'Trần Quốc Bảo'], attendance: 0, absent: 0, image: img('event1.jpg') },
+    { id: 2, title: 'Workshop Kỹ năng nghiên cứu khoa học', description: 'Chia sẻ phương pháp tìm kiếm tài liệu, xây dựng đề cương và trình bày kết quả nghiên cứu.', location: 'Hội trường A', start: at(1, 13, 30), end: at(1, 16, 30), capacity: 180, registered: 96, unit: 'Khoa Công nghệ thông tin', organizers: ['Lê Hoàng Nam'], attendance: 0, absent: 0, image: img('event2.jpg') },
+    { id: 3, title: 'Ngày hội Hiến máu tình nguyện', description: 'Hoạt động hiến máu nhân đạo, lan tỏa tinh thần sẻ chia trong cộng đồng sinh viên.', location: 'Nhà đa năng', start: at(-5, 7), end: at(-5, 11), capacity: 250, registered: 220, unit: 'Đoàn Thanh niên', organizers: ['Phạm Thu Hà', 'Võ Đức Thành'], attendance: 198, absent: 22, image: img('event3.jpg') },
+    { id: 4, title: 'Cuộc thi Ý tưởng khởi nghiệp sinh viên', description: 'Sân chơi dành cho sinh viên trình bày ý tưởng sáng tạo và mô hình khởi nghiệp.', location: 'Phòng hội thảo B', start: at(0, 0, 1), end: at(0, 23, 59), capacity: 120, registered: 80, unit: 'Trung tâm Hỗ trợ sinh viên', organizers: ['Nguyễn Minh Anh'], attendance: 72, absent: 8, image: img('event4.jpg') },
     { id: 5, title: 'Tọa đàm Định hướng nghề nghiệp', description: 'Gặp gỡ cựu sinh viên và doanh nghiệp để định hướng nghề nghiệp sau tốt nghiệp.', location: 'Phòng hội thảo C', start: at(10, 8), end: at(10, 11), capacity: 100, registered: 0, unit: 'Khoa Kinh tế', organizers: [], attendance: 0, absent: 0, image: FALLBACK_IMAGE }
   ];
 
   const sampleNews = [
-    { id: 1, title: 'Sẵn sàng cho Ngày hội Chào tân sinh viên 2026', body: 'Chuỗi hoạt động giao lưu, trải nghiệm và kết nối dành cho tân sinh viên sẽ diễn ra trong tháng 11.\n\nSinh viên hãy theo dõi thông tin và đăng ký tham gia để không bỏ lỡ chương trình.', image: img('photo-1523580494863-6f3031224c94'), ts: Date.now() - 2 * 864e5 },
-    { id: 2, title: 'Workshop Kỹ năng nghiên cứu khoa học', body: 'Buổi workshop mang đến những kiến thức hữu ích về phương pháp nghiên cứu và cách phát triển ý tưởng học thuật.', image: img('photo-1517245386807-bb43f82c33c4'), ts: Date.now() - 4 * 864e5 }
+    { id: 1, title: 'Sẵn sàng cho Ngày hội Chào tân sinh viên 2026', body: 'Chuỗi hoạt động giao lưu, trải nghiệm và kết nối dành cho tân sinh viên sẽ diễn ra trong tháng 11.\n\nSinh viên hãy theo dõi thông tin và đăng ký tham gia để không bỏ lỡ chương trình.', image: img('event1.jpg'), ts: Date.now() - 2 * 864e5 },
+    { id: 2, title: 'Workshop Kỹ năng nghiên cứu khoa học', body: 'Buổi workshop mang đến những kiến thức hữu ích về phương pháp nghiên cứu và cách phát triển ý tưởng học thuật.', image: img('event2.jpg'), ts: Date.now() - 4 * 864e5 }
   ];
 
   const ORGANIZER_NAMES = ['Nguyễn Minh Anh', 'Trần Quốc Bảo', 'Lê Hoàng Nam', 'Phạm Thu Hà', 'Võ Đức Thành', 'Đặng Khánh Linh'];
@@ -315,12 +314,121 @@ window.SEMSEvents = (function () {
       <button type="button" class="modal-close-btn" data-close>&times;</button>
     </div>`;
 
+    const API_BASE = 'http://localhost:8080/api/v1';
+
+ function getTokenInfo() {
+  for (const st of [sessionStorage, localStorage]) {
+    try {
+      const t = JSON.parse(st.getItem('sems_tokens') || 'null');
+      if (t && t.accessToken) return { token: t.accessToken, refreshToken: t.refreshToken, store: st };
+    } catch (e) {}
+  }
+  const raw = sessionStorage.getItem('accessToken') || localStorage.getItem('accessToken') || '';
+  return { token: raw, refreshToken: '', store: localStorage };
+}
+
+function getAdminToken() {
+  return getTokenInfo().token;
+}
+
+async function refreshAdminToken() {
+  const info = getTokenInfo();
+  if (!info.refreshToken) return '';
+  const res = await fetch(`${API_BASE}/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken: info.refreshToken })
+  });
+  const json = await res.json();
+  if (res.ok && json.result && json.result.accessToken) {
+    info.store.setItem('sems_tokens', JSON.stringify({
+      accessToken: json.result.accessToken,
+      refreshToken: json.result.refreshToken || info.refreshToken,
+      exp: Date.now() + (json.result.expiresIn || 900) * 1000
+    }));
+    return json.result.accessToken;
+  }
+  return '';
+}
+
+store.dbOrganizers = [];
+
+async function appendAdminEventsFromApi() {
+  let token = getAdminToken();
+  if (!token) return;
+
+  let orgRes = await fetch(`${API_BASE}/admin/organizers`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (orgRes.status === 401) {
+    token = await refreshAdminToken();
+    if (!token) return;
+    orgRes = await fetch(`${API_BASE}/admin/organizers`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+  }
+  const orgJson = await orgRes.json();
+  store.dbOrganizers = Array.isArray(orgJson.result) ? orgJson.result : [];
+
+  const evRes = await fetch(`${API_BASE}/admin/events`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  const evJson = await evRes.json();
+  const list = Array.isArray(evJson.result) ? evJson.result : [];
+  list.forEach(e => {
+    const apiId = `db-${e.id}`;
+    if (store.events.some(x => x.id === apiId)) return;
+    store.events.unshift({
+      ...e,
+      id: apiId,
+      organizers: e.organizerName ? [e.organizerName] : [],
+      attendance: 0,
+      absent: 0,
+      image: e.image || FALLBACK_IMAGE
+    });
+  });
+  window.dispatchEvent(new Event('admin:data-loaded'));
+}
+
+async function saveEventToMySQL(payload) {
+  let token = getAdminToken();
+  if (!token) throw new Error('Bạn chưa đăng nhập tài khoản Admin từ trang login.html');
+
+  let res = await fetch(`${API_BASE}/admin/events`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (res.status === 401) {
+    token = await refreshAdminToken();
+    if (token) {
+      res = await fetch(`${API_BASE}/admin/events`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+    }
+  }
+
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.message || 'Lỗi lưu MySQL');
+  return json.result;
+}
+  appendAdminEventsFromApi();
 
   return {
     qs, qsa, pad2, esc, fmt, fmtDate, at, img, FALLBACK_IMAGE, IMG_ONERROR,
     icon, hydrateIcons, ORGANIZER_NAMES, store, getEvent, liveEvents,
     getStatus, statusClass, badge, isEnded, canEdit, canDelete, canCancel, canLock, canUnlock,
     attendanceOpen, deleteBlock, notifyStudents, progressBar, infoRows,
-    showToast, showModal, hideModal, modalHeader, slideTabs
+    showToast, showModal, hideModal, modalHeader, slideTabs,
+    saveEventToMySQL
   };
 })();

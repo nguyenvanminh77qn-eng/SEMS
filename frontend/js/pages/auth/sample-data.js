@@ -120,6 +120,55 @@ window.SEMSData = (function () {
     { id: 'n3', cat: 'Điểm rèn luyện', date: '2026-10-17', unit: 'Phòng Công tác sinh viên', title: 'Hướng dẫn tích lũy điểm rèn luyện qua các sự kiện của trường' },
     { id: 'n4', cat: 'Sự kiện', date: '2026-10-15', unit: 'Đoàn Thanh niên', title: 'Giao lưu các câu lạc bộ: cơ hội kết nối dành cho tân sinh viên' }
   ];
+
+// Gộp thêm bài viết do Admin đăng (localStorage "sems-news-v2") vào mục Tin tức trên Trang chủ
+try {
+  var adminPosts = JSON.parse(localStorage.getItem('sems-news-v2') || '[]');
+  if (Array.isArray(adminPosts)) {
+    adminPosts.forEach(function (p) {
+      if (!p || !p.title || articles.some(function (a) { return a.id === 'a' + p.id; })) return;
+      var d = new Date(p.ts || Date.now());
+      articles.unshift({
+        id: 'a' + p.id,
+        cat: 'Tin nhà trường',
+        date: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()),
+        unit: 'Ban quản trị',
+        title: p.title
+      });
+    });
+  }
+} catch (e) {}
+
+  // Gộp thêm sự kiện mới từ MySQL vào danh sách mẫu sẵn có
+  fetch('http://localhost:8080/api/v1/public/events')
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      var list = Array.isArray(res.result) ? res.result : [];
+      list.forEach(function (item) {
+        var apiId = 'db-' + item.id; // Thêm tiền tố db- để không đụng ID 1..16 của dữ liệu mẫu
+        if (events.some(function (e) { return e.id === apiId; })) return;
+
+        var startStr = item.start || '';
+        var u = (item.unit || '').toLowerCase();
+        var scope = u.includes('khoa') ? 'khoa' : (u.includes('clb') || u.includes('câu lạc bộ')) ? 'clb' : 'truong';
+
+        events.unshift({
+          id: apiId,
+          title: item.title,
+          type: 'hoc-thuat',
+          scope: scope,
+          faculty: scope === 'khoa' ? item.unit : '',
+          date: startStr.slice(0, 10),
+          time: startStr.slice(11, 16) || '07:30',
+          place: item.location || 'Đại học Quy Nhơn',
+          seats: Math.max(0, (Number(item.capacity) || 100) - (Number(item.registered) || 0)),
+          image: item.image || ''
+        });
+      });
+      window.dispatchEvent(new Event('sems:events-loaded'));
+    })
+    .catch(function () { /* Nếu chưa bật backend thì vẫn dùng dữ liệu mẫu bình thường */ });
+
   return { TODAY: TODAY, articles: articles, TYPES: TYPES, SCOPES: SCOPES, FACULTIES: FACULTIES, art: art, events: events, news: news,
            parse: parse, fmt: fmt, weekday: weekday, daysFrom: daysFrom, phase: phase, status: status, countdown: countdown };
 })();

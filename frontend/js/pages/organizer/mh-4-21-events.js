@@ -64,7 +64,7 @@ function renderEvents() {
 
             return `
                 <article class="event-card"
-                    onclick="openEventDetail(${event.id})">
+                    onclick="openEventDetail('${event.id}')">
 
                     <div class="event-cover">
 
@@ -156,7 +156,7 @@ function changePage(page) {
 
 function openEventDetail(eventId) {
 
-    currentEvent = events.find(event => event.id === eventId);
+    currentEvent = events.find(event => String(event.id) === String(eventId));
 
     if (!currentEvent) return;
 
@@ -244,5 +244,9 @@ document.getElementById("statusFilter").addEventListener("change", function () {
 
     currentPage = 1;
 
+    renderEvents();
+});
+
+window.addEventListener("organizer:events-loaded", function () {
     renderEvents();
 });
