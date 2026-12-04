@@ -19,11 +19,7 @@
       <section class="card filter-card">
         <span class="filter-item-label">Thống kê theo</span>
         <div class="filter-item">
-          <select class="form-control filter-select" id="regYearSelect">
-            <option value="2024">2024</option>
-            <option value="2023" selected>2023</option>
-            <option value="2022">2022</option>
-          </select>
+          <select class="form-control filter-select" id="regYearSelect"></select>
         </div>
         <div class="filter-item">
           <select class="form-control filter-select" id="regSemesterSelect">
@@ -48,15 +44,15 @@
       <section class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Tổng lượt đăng ký</div>
-          <div class="kpi-value" id="kpiRegTotal">1200</div>
+          <div class="kpi-value" id="kpiRegTotal">0</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Tổng lượt tham gia thực tế</div>
-          <div class="kpi-value kpi-success" id="kpiRegAttended">950</div>
+          <div class="kpi-value kpi-success" id="kpiRegAttended">0</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Điểm đánh giá trung bình</div>
-          <div class="kpi-value kpi-warning" id="kpiRegRating">4.2</div>
+          <div class="kpi-value kpi-warning" id="kpiRegRating">—</div>
         </div>
       </section>
 
@@ -91,7 +87,14 @@
 
       <!-- Detail Table Section -->
       <section class="card">
-        <h2 class="chart-title" style="margin-bottom: 16px;">Chi tiết sự kiện</h2>
+        <div class="registration-detail-header">
+          <h2 class="chart-title">Chi tiết sự kiện</h2>
+          <div class="registration-event-search">
+            <label class="form-label" for="regEventNameFilter">Tìm theo tên sự kiện</label>
+            <input type="search" class="form-control" id="regEventNameFilter"
+              placeholder="Nhập tên sự kiện" autocomplete="off">
+          </div>
+        </div>
         <div class="table-responsive">
           <table class="data-table">
             <thead>
@@ -116,6 +119,7 @@
 
   <script src="../../js/components/charts.js"></script>
   <script src="../../js/config/navigation.js"></script>
+  <script src="../../js/pages/auth/auth-core.js"></script>
   <script src="../../js/components/layout.js"></script>
   <script src="../../js/main.js"></script>
   <script src="../../js/pages/admin/stats-registration.js"></script>

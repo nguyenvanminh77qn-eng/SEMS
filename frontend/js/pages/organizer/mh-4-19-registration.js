@@ -102,7 +102,7 @@ function updateExportButtons() {
 function exportExcel() {
 
     if (!currentEvent || currentEvent.status !== "ongoing") {
-        alert("Chỉ có thể xuất file khi sự kiện đang diễn ra.");
+        showToast("Chỉ có thể xuất file khi sự kiện đang diễn ra.");
         return;
     }
 
@@ -154,14 +154,14 @@ function exportExcel() {
 function exportPDF() {
 
     if (!currentEvent || currentEvent.status !== "ongoing") {
-        alert("Chỉ có thể xuất file khi sự kiện đang diễn ra.");
+        showToast("Chỉ có thể xuất file khi sự kiện đang diễn ra.");
         return;
     }
 
     const printWindow = window.open("", "_blank");
 
     if (!printWindow) {
-        alert("Trình duyệt đang chặn cửa sổ in. Hãy cho phép cửa sổ bật lên.");
+        showToast("Trình duyệt đang chặn cửa sổ in. Hãy cho phép cửa sổ bật lên.");
         return;
     }
 

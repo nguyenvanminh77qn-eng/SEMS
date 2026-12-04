@@ -1,48 +1,89 @@
-/**
- * LOGIC TRANG TỔNG QUAN (Admin) - phần sự kiện, sắp diễn ra, biểu đồ
- * (đi cùng css/pages/admin/overview.css; dùng dữ liệu và hàm chung của event-shared.js)
- *
- * Gồm: 4 sự kiện đầu, danh sách sắp diễn ra, biểu đồ tròn điểm danh (Chart.js).
- * Bấm tên sự kiện sẽ mở events.html?open=<id> để xem và quản lý chi tiết.
- */
 document.addEventListener('DOMContentLoaded', () => {
-
-  const {
-    qs, esc, fmt, infoRows, badge, getStatus, liveEvents, store,
-    FALLBACK_IMAGE, IMG_ONERROR
-  } = SEMSEvents;
-
+  const dashboardEvents = document.getElementById('dashboardEvents');
+  const upcomingList = document.getElementById('upcomingList');
+  const now = new Date();
   let chart = null;
 
-  function renderDashboard() {
-    const events = liveEvents();
+  function eventStatus(event) {
+    if (event.status === 'CANCELLED') return 'Đã hủy';
+    const start = new Date(event.event_start);
+    const end = new Date(event.event_end);
+    if (now > end) return 'Đã kết thúc';
+    return now >= start ? 'Đang diễn ra' : 'Sắp diễn ra';
+  }
 
-    // --- Danh sách sự kiện (4 sự kiện đầu) ---
-    qs('#dashboardEvents').innerHTML = events.slice(0, 4).map(e => `
-      <div class="dash-event">
-        <img class="ev-img dash-event-thumb" src="${e.image || FALLBACK_IMAGE}" alt="" ${IMG_ONERROR}>
-        <div>
-          <h3><a href="events.html?open=${e.id}">${esc(e.title)}</a></h3>
-          ${infoRows(e)}
-        </div>
-        ${badge(e)}
-      </div>`).join('') || '<div class="ev-empty">Chưa có sự kiện nào</div>';
+  function formatDate(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('vi-VN');
+  }
 
-    // --- Sắp diễn ra ---
-    const upcoming = events.filter(e => getStatus(e) === 'Sắp diễn ra');
-    qs('#upcomingCount').textContent = String(upcoming.length).padStart(2, '0');
+  function renderEvent(event) {
+    const item = document.createElement('article');
+    item.className = 'dash-event';
+    const details = document.createElement('div');
+    const title = document.createElement('h3');
+    title.textContent = event.name;
+    const lines = [
+      `${formatDate(event.event_start)} – ${formatDate(event.event_end)}`,
+      event.location || 'Chưa cập nhật địa điểm',
+      event.organizer || 'Chưa phân đơn vị',
+      `Đăng ký: ${event.registrations || 0}${event.max_participants ? ` / ${event.max_participants}` : ''}`
+    ];
+    details.appendChild(title);
+    lines.forEach(text => {
+      const line = document.createElement('p');
+      line.className = 'ev-page-sub';
+      line.textContent = text;
+      details.appendChild(line);
+    });
+    const badge = document.createElement('span');
+    const status = eventStatus(event);
+    badge.className = `ev-status ${status === 'Đang diễn ra' ? 'live' : status === 'Sắp diễn ra' ? 'soon' : status === 'Đã hủy' ? 'cancel' : 'done'}`;
+    badge.textContent = status;
+    item.append(details, badge);
+    return item;
+  }
 
-    qs('#upcomingList').innerHTML = upcoming.slice(0, 5).map(e =>
-      `<li><div>${esc(e.title)}<small>${fmt(e.start)}</small></div></li>`
-    ).join('') || '<li>Chưa có sự kiện sắp diễn ra</li>';
+  function render(data) {
+    const events = data.events || [];
+    document.getElementById('overviewStudentCount').textContent = String(data.students || 0);
+    document.getElementById('overviewEventCount').textContent = String(data.eventsCount || 0);
+    document.getElementById('overviewUnitCount').textContent = String(data.unitsCount || 0);
 
-    // --- Biểu đồ điểm danh ---
-    const present = events.reduce((sum, e) => sum + (e.attendance || 0), 0);
-    const absent = events.reduce((sum, e) => sum + (e.absent || 0), 0);
+    dashboardEvents.replaceChildren();
+    events.slice(0, 4).forEach(event => dashboardEvents.appendChild(renderEvent(event)));
+    if (!events.length) {
+      const empty = document.createElement('div');
+      empty.className = 'ev-empty';
+      empty.textContent = 'Chưa có sự kiện trong database.';
+      dashboardEvents.appendChild(empty);
+    }
 
+    const upcoming = events.filter(event => eventStatus(event) === 'Sắp diễn ra')
+      .sort((a, b) => new Date(a.event_start) - new Date(b.event_start));
+    document.getElementById('upcomingCount').textContent = String(upcoming.length).padStart(2, '0');
+    upcomingList.replaceChildren();
+    upcoming.slice(0, 5).forEach(event => {
+      const item = document.createElement('li');
+      const content = document.createElement('div');
+      content.textContent = event.name;
+      const date = document.createElement('small');
+      date.textContent = formatDate(event.event_start);
+      content.appendChild(date);
+      item.appendChild(content);
+      upcomingList.appendChild(item);
+    });
+    if (!upcoming.length) {
+      const empty = document.createElement('li');
+      empty.textContent = 'Chưa có sự kiện sắp diễn ra';
+      upcomingList.appendChild(empty);
+    }
+
+    const present = events.reduce((sum, event) => sum + Number(event.attended || 0), 0);
+    const absent = events.reduce((sum, event) => sum + Number(event.absent || 0), 0);
     if (window.Chart) {
       if (!chart) {
-        chart = new Chart(qs('#attendanceChart'), {
+        chart = new Chart(document.getElementById('attendanceChart'), {
           type: 'doughnut',
           data: {
             labels: ['Số lượng đi', 'Số lượng vắng'],
@@ -67,12 +108,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  qs('#todayLabel').textContent = new Date().toLocaleDateString('vi-VN', {
+  document.getElementById('todayLabel').textContent = now.toLocaleDateString('vi-VN', {
     weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
   });
-
-  renderDashboard();
-
-  // Tự cập nhật trạng thái theo mốc thời gian (mỗi 30 giây)
-  setInterval(renderDashboard, 30000);
+  window.SEMSAuth.api.getAdminAnalytics('overview').then(result => {
+    if (!result.ok) {
+      window.SEMSAuth.toast('error', result.message);
+      render({ events: [] });
+      return;
+    }
+    render(result.data);
+  });
 });

@@ -19,7 +19,7 @@
       <section class="card">
         <div class="filter-fields-grid student-filter-grid">
           <div class="form-group">
-            <label class="form-label" for="searchStudentId">Mã tài khoản</label>
+            <label class="form-label" for="searchStudentId">Mã sinh viên</label>
             <input type="text" class="form-control" id="searchStudentId" autocomplete="off">
           </div>
           <div class="form-group">
@@ -28,7 +28,13 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="searchFaculty">Khoa</label>
-            <input type="text" class="form-control" id="searchFaculty" autocomplete="off">
+            <div class="faculty-combobox" id="facultyCombobox">
+              <input type="text" class="form-control" id="searchFaculty" role="combobox"
+                aria-autocomplete="list" aria-expanded="false" aria-controls="searchFacultyOptions" autocomplete="off">
+              <button type="button" class="faculty-combobox-toggle" id="facultyComboboxToggle"
+                aria-label="Hiện danh sách khoa" aria-expanded="false">▾</button>
+              <div class="faculty-combobox-options" id="searchFacultyOptions" role="listbox" hidden></div>
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label" for="searchEmail">Email</label>
@@ -74,7 +80,7 @@
                 <th style="width: 40px; text-align: center;">
                   <input type="checkbox" class="table-checkbox" id="selectAll">
                 </th>
-                <th>Mã tài khoản</th>
+                <th>Mã sinh viên</th>
                 <th>Họ và tên</th>
                 <th>Khoa</th>
                 <th>Email</th>
@@ -106,26 +112,44 @@
       <div class="modal-header-centered" style="margin-bottom: 20px;">
         <h2 class="modal-title" style="font-size: 20px;">Thêm tài khoản</h2>
       </div>
+      <p style="margin: 0 0 16px; color: #4B5563; font-size: 13px; line-height: 1.5;">
+        Email phải thuộc tên miền trường và 10 số cuối trùng mã sinh viên. Mã đã có trong hệ thống sẽ không được tạo trùng. Mật khẩu tạm thời được gửi tới email này, có hiệu lực 24 giờ; nếu hết hạn, người dùng có thể yêu cầu mật khẩu mới tại trang đăng nhập.
+      </p>
       <form id="formAddAccount">
         <div class="form-group">
-          <label class="form-label">Mã tài khoản</label>
-          <input type="text" class="form-control" id="addStudentId" required placeholder="Ví dụ: SV010">
+          <label class="form-label" for="addStudentId">Mã sinh viên</label>
+          <input type="text" class="form-control" id="addStudentId" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" title="Mã sinh viên phải gồm đúng 10 chữ số" placeholder="Ví dụ: 4751050247">
         </div>
         <div class="form-group">
-          <label class="form-label">Họ và tên</label>
-          <input type="text" class="form-control" id="addFullName" required placeholder="Ví dụ: Trần Văn L">
+          <label class="form-label" for="addFullName">Họ và tên</label>
+          <input type="text" class="form-control" id="addFullName" required maxlength="100" placeholder="Ví dụ: Trần Văn L">
         </div>
         <div class="form-group">
-          <label class="form-label">Khoa (nếu có)</label>
-          <input type="text" class="form-control" id="addFaculty" placeholder="Ví dụ: Khoa Công nghệ thông tin">
+          <label class="form-label" for="addFaculty">Khoa</label>
+          <select class="form-control" id="addFaculty" required>
+            <option value="">Chọn khoa</option>
+            <option>Khoa Công nghệ thông tin</option>
+            <option>Khoa Kinh tế và Kế toán</option>
+            <option>Khoa Khoa học tự nhiên</option>
+            <option>Khoa Khoa học xã hội và Nhân văn</option>
+            <option>Khoa Ngoại ngữ</option>
+            <option>Khoa Sư phạm</option>
+            <option>Khoa Giáo dục thể chất – Quốc phòng</option>
+            <option>Khoa Kỹ thuật và Công nghệ</option>
+            <option>Khoa Toán và Thống kê</option>
+            <option>Khoa Vật lý và Khoa học vật liệu</option>
+          </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Email</label>
-          <input type="email" class="form-control" id="addEmail" required placeholder="Ví dụ: vanL@st.qnu.edu.vn.com">
+          <label class="form-label" for="addEmail">Email</label>
+          <input type="email" class="form-control" id="addEmail" required maxlength="150"
+            pattern="[a-zA-Z]+[0-9]{10}@st\.qnu\.edu\.vn"
+            title="Email phải có dạng ten+mã sinh viên@st.qnu.edu.vn"
+            placeholder="Ví dụ: minh4751050189@st.qnu.edu.vn">
         </div>
         <div class="form-group" style="margin-bottom: 24px;">
-          <label class="form-label">Vai trò</label>
-          <select class="form-control" id="addRole">
+          <label class="form-label" for="addRole">Vai trò</label>
+          <select class="form-control" id="addRole" required>
             <option value="Sinh viên">Sinh viên</option>
             <option value="Organizer">Organizer</option>
           </select>
@@ -202,7 +226,7 @@
       <form id="formEditAccount">
         <input type="hidden" id="editOriginalId">
         <div class="form-group">
-          <label class="form-label">Mã tài khoản</label>
+          <label class="form-label">Mã sinh viên</label>
           <input type="text" class="form-control" id="editStudentId" readonly style="background-color: #F3F4F6;">
         </div>
         <div class="form-group">
@@ -210,8 +234,20 @@
           <input type="text" class="form-control" id="editFullName" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Khoa (nếu có)</label>
-          <input type="text" class="form-control" id="editFaculty">
+          <label class="form-label">Khoa</label>
+          <select class="form-control" id="editFaculty">
+            <option value="">Chọn khoa</option>
+            <option>Khoa Công nghệ thông tin</option>
+            <option>Khoa Kinh tế và Kế toán</option>
+            <option>Khoa Khoa học tự nhiên</option>
+            <option>Khoa Khoa học xã hội và Nhân văn</option>
+            <option>Khoa Ngoại ngữ</option>
+            <option>Khoa Sư phạm</option>
+            <option>Khoa Giáo dục thể chất – Quốc phòng</option>
+            <option>Khoa Kỹ thuật và Công nghệ</option>
+            <option>Khoa Toán và Thống kê</option>
+            <option>Khoa Vật lý và Khoa học vật liệu</option>
+          </select>
         </div>
         <div class="form-group">
           <label class="form-label">Email</label>
@@ -273,6 +309,7 @@
 
   <script src="../../js/components/modal.js"></script>
   <script src="../../js/config/navigation.js"></script>
+  <script src="../../js/pages/auth/auth-core.js"></script>
   <script src="../../js/components/layout.js"></script>
   <script src="../../js/main.js"></script>
   <script src="../../js/pages/admin/students.js"></script>

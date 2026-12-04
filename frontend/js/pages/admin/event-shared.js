@@ -1,7 +1,7 @@
 /**
  * DÙNG CHUNG CHO CÁC TRANG: Quản lý sự kiện, Quản lý tin tức, Tổng quan sự kiện (Admin)
  *
- * Gồm: dữ liệu mẫu + localStorage, hàm trạng thái sự kiện, icon, toast, modal.
+ * Gồm: hàm định dạng, icon, toast và modal dùng chung cho trang quản trị.
  * Nạp file này TRƯỚC events.js / news.js / overview.js.
  *
  * Mọi thứ gói trong biến duy nhất window.SEMSEvents để không đụng tên
@@ -36,14 +36,6 @@ window.SEMSEvents = (function () {
     return Number.isNaN(dt.getTime()) ? '' : dt.toLocaleDateString('vi-VN');
   };
 
-  // Tạo mốc thời gian mẫu: cách hôm nay `days` ngày, lúc h:m
-  function at(days, h, m = 0) {
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    d.setHours(h, m, 0, 0);
-    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-  }
-
   // Ảnh dự phòng nội bộ (SVG siêu nhẹ, tải 0ms, không gây trắng trang khi mất mạng/chậm mạng)
   const FALLBACK_IMAGE = 'data:image/svg+xml;utf8,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" viewBox="0 0 600 300">' +
@@ -56,7 +48,6 @@ window.SEMSEvents = (function () {
     '</svg>'
   );
 
-  const img = key => `https://images.unsplash.com/${key}?w=520&q=72&auto=format&fit=crop`;
   const IMG_ONERROR = `onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"`;
 
 
@@ -94,67 +85,6 @@ window.SEMSEvents = (function () {
       }
     });
   }
-
-
-  // ==========================================
-  // 3. DỮ LIỆU MẪU + LƯU TRỮ (localStorage)
-  // ==========================================
-
-  const sampleEvents = [
-    { id: 1, title: 'Ngày hội Chào tân sinh viên 2026', description: 'Chương trình chào đón tân sinh viên với nhiều hoạt động giao lưu, kết nối và trải nghiệm câu lạc bộ.', location: 'Sân trường Đại học Quy Nhơn', start: at(5, 7, 30), end: at(5, 11, 30), capacity: 500, registered: 320, unit: 'Phòng Công tác sinh viên', organizers: ['Nguyễn Minh Anh', 'Trần Quốc Bảo'], attendance: 0, absent: 0, image: img('photo-1523580494863-6f3031224c94') },
-    { id: 2, title: 'Workshop Kỹ năng nghiên cứu khoa học', description: 'Chia sẻ phương pháp tìm kiếm tài liệu, xây dựng đề cương và trình bày kết quả nghiên cứu.', location: 'Hội trường A', start: at(1, 13, 30), end: at(1, 16, 30), capacity: 180, registered: 96, unit: 'Khoa Công nghệ thông tin', organizers: ['Lê Hoàng Nam'], attendance: 0, absent: 0, image: img('photo-1517245386807-bb43f82c33c4') },
-    { id: 3, title: 'Ngày hội Hiến máu tình nguyện', description: 'Hoạt động hiến máu nhân đạo, lan tỏa tinh thần sẻ chia trong cộng đồng sinh viên.', location: 'Nhà đa năng', start: at(-5, 7), end: at(-5, 11), capacity: 250, registered: 220, unit: 'Đoàn Thanh niên', organizers: ['Phạm Thu Hà', 'Võ Đức Thành'], attendance: 198, absent: 22, image: img('photo-1615461066841-6116e61058f4') },
-    { id: 4, title: 'Cuộc thi Ý tưởng khởi nghiệp sinh viên', description: 'Sân chơi dành cho sinh viên trình bày ý tưởng sáng tạo và mô hình khởi nghiệp.', location: 'Phòng hội thảo B', start: at(0, 0, 1), end: at(0, 23, 59), capacity: 120, registered: 80, unit: 'Trung tâm Hỗ trợ sinh viên', organizers: ['Nguyễn Minh Anh'], attendance: 72, absent: 8, image: img('photo-1556761175-b413da4baf72') },
-    { id: 5, title: 'Tọa đàm Định hướng nghề nghiệp', description: 'Gặp gỡ cựu sinh viên và doanh nghiệp để định hướng nghề nghiệp sau tốt nghiệp.', location: 'Phòng hội thảo C', start: at(10, 8), end: at(10, 11), capacity: 100, registered: 0, unit: 'Khoa Kinh tế', organizers: [], attendance: 0, absent: 0, image: FALLBACK_IMAGE }
-  ];
-
-  const sampleNews = [
-    { id: 1, title: 'Sẵn sàng cho Ngày hội Chào tân sinh viên 2026', body: 'Chuỗi hoạt động giao lưu, trải nghiệm và kết nối dành cho tân sinh viên sẽ diễn ra trong tháng 11.\n\nSinh viên hãy theo dõi thông tin và đăng ký tham gia để không bỏ lỡ chương trình.', image: img('photo-1523580494863-6f3031224c94'), ts: Date.now() - 2 * 864e5 },
-    { id: 2, title: 'Workshop Kỹ năng nghiên cứu khoa học', body: 'Buổi workshop mang đến những kiến thức hữu ích về phương pháp nghiên cứu và cách phát triển ý tưởng học thuật.', image: img('photo-1517245386807-bb43f82c33c4'), ts: Date.now() - 4 * 864e5 }
-  ];
-
-  const ORGANIZER_NAMES = ['Nguyễn Minh Anh', 'Trần Quốc Bảo', 'Lê Hoàng Nam', 'Phạm Thu Hà', 'Võ Đức Thành', 'Đặng Khánh Linh'];
-
-  const STORAGE = { events: 'sems-events-v2', news: 'sems-news-v2', notices: 'sems-notices-v2' };
-
-  function load(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) && parsed.length ? parsed : fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  let lastSavedSnapshot = '';
-
-  const store = {
-    events: load(STORAGE.events, sampleEvents),
-    news: load(STORAGE.news, sampleNews),
-    notices: load(STORAGE.notices, []),
-
-    save(force = false) {
-      try {
-        const payload = JSON.stringify({
-          events: store.events,
-          news: store.news,
-          notices: store.notices
-        });
-        if (!force && payload === lastSavedSnapshot) return;
-        localStorage.setItem(STORAGE.events, JSON.stringify(store.events));
-        localStorage.setItem(STORAGE.news, JSON.stringify(store.news));
-        localStorage.setItem(STORAGE.notices, JSON.stringify(store.notices));
-        lastSavedSnapshot = payload;
-      } catch {
-        showToast('Bộ nhớ trình duyệt đầy, ảnh quá lớn nên chưa lưu được.', true);
-      }
-    }
-  };
-
-  const getEvent = id => store.events.find(e => Number(e.id) === Number(id));
-  const liveEvents = () => store.events.filter(e => !e.deleted);
 
 
   // ==========================================
@@ -197,16 +127,6 @@ window.SEMSEvents = (function () {
     }
     return '';
   }
-
-  function notifyStudents(e, text) {
-    if (!e.registered) return 0;
-    store.notices.unshift({
-      id: Date.now() + Math.random(), eventId: e.id, title: e.title,
-      text, count: e.registered, time: Date.now()
-    });
-    return e.registered;
-  }
-
 
   // ==========================================
   // 5. MẢNH HTML DÙNG CHUNG
@@ -317,10 +237,10 @@ window.SEMSEvents = (function () {
 
 
   return {
-    qs, qsa, pad2, esc, fmt, fmtDate, at, img, FALLBACK_IMAGE, IMG_ONERROR,
-    icon, hydrateIcons, ORGANIZER_NAMES, store, getEvent, liveEvents,
+    qs, qsa, pad2, esc, fmt, fmtDate, FALLBACK_IMAGE, IMG_ONERROR,
+    icon, hydrateIcons,
     getStatus, statusClass, badge, isEnded, canEdit, canDelete, canCancel, canLock, canUnlock,
-    attendanceOpen, deleteBlock, notifyStudents, progressBar, infoRows,
+    attendanceOpen, deleteBlock, progressBar, infoRows,
     showToast, showModal, hideModal, modalHeader, slideTabs
   };
 })();

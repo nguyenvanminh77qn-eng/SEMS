@@ -35,8 +35,8 @@
       <form id="f1" novalidate>
         <div class="field">
           <label for="regEmail">Email</label>
-          <input id="regEmail" type="email" placeholder="Nhập email của bạn" autocomplete="email" maxlength="100" autofocus>
-          <p class="hint">Email dùng để đăng nhập và nhận mã OTP xác thực</p>
+          <input id="regEmail" type="email" placeholder="minh4751050189@st.qnu.edu.vn" autocomplete="email" maxlength="100" autofocus>
+          <p class="hint">Dùng email trường dạng ten+mã sinh viên@st.qnu.edu.vn</p>
           <p class="err" id="e-regEmail" role="alert"></p>
         </div>
         <div class="field">
@@ -89,7 +89,7 @@
         <div class="grid2">
           <div class="field"><label for="fullname">Họ và tên *</label><input id="fullname" type="text" autocomplete="name"><p class="err" id="e-fullname" role="alert"></p></div>
           <div class="field"><label for="email">Email *</label><input id="email" type="email" autocomplete="email" readonly><p class="hint">Email dùng để đăng nhập (không đổi được ở bước này)</p><p class="err" id="e-email" role="alert"></p></div>
-          <div class="field"><label for="studentid">Mã sinh viên *</label><input id="studentid" type="text" inputmode="numeric" placeholder="Chỉ nhập số"><p class="err" id="e-studentid" role="alert"></p></div>
+          <div class="field"><label for="studentid">Mã sinh viên *</label><input id="studentid" type="text" inputmode="numeric" placeholder="10 chữ số" maxlength="10"><p class="err" id="e-studentid" role="alert"></p></div>
           <div class="field"><label for="class">Lớp</label><input id="class" type="text"></div>
           <div class="field"><label for="faculty">Khoa</label><input id="faculty" type="text" list="facultyList" autocomplete="off"><datalist id="facultyList"><option value="Công nghệ thông tin"><option value="Kinh tế và Kế toán"><option value="Khoa học tự nhiên"><option value="Khoa học xã hội và Nhân văn"><option value="Ngoại ngữ"><option value="Sư phạm"><option value="Giáo dục thể chất – Quốc phòng"><option value="Kỹ thuật và Công nghệ"><option value="Toán và Thống kê"><option value="Vật lý và Khoa học vật liệu"></datalist></div>
           <div class="field"><label for="phone">Số điện thoại</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Nhập 10 số, bắt đầu bằng 0"><p class="err" id="e-phone" role="alert"></p></div>

@@ -40,6 +40,19 @@
       </div>
       <button class="submit" type="submit">Đăng nhập</button>
     </form>
+    <button class="expired-password-link" id="showTemporaryPasswordForm" type="button">Mật khẩu tạm thời đã hết hạn?</button>
+    <form class="temporary-password-form" id="temporaryPasswordForm" hidden novalidate>
+      <p>Nhập email đã đăng ký và mã sinh viên. Nếu mật khẩu tạm đã hết hạn, mật khẩu mới sẽ được gửi đến email tài khoản.</p>
+      <div class="field">
+        <label for="temporaryEmail">Email tài khoản</label>
+        <input id="temporaryEmail" type="email" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <label for="temporaryStudentCode">Mã sinh viên</label>
+        <input id="temporaryStudentCode" type="text" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="off" required>
+      </div>
+      <button class="submit" type="submit">Gửi mật khẩu tạm mới</button>
+    </form>
     <p class="alt">Bạn chưa có tài khoản? <a href="../../pages/auth/register.html">Đăng ký</a></p>
   </main>
 </div>

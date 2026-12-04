@@ -1,8 +1,3 @@
-/**
- * LOGIC ĐÁNH GIÁ ĐIỂM RÈN LUYỆN (MH-30)
- * Lọc đa tiêu chí thời gian thực & Xem thêm mượt mà KHÔNG giật khung hình
- */
-
 function normalizeSearchText(value) {
   return String(value || '')
     .normalize('NFD')
@@ -12,312 +7,334 @@ function normalizeSearchText(value) {
     .trim();
 }
 
-function matchesFaculty(faculty, query) {
-  const normalizedFaculty = normalizeSearchText(faculty);
-  return normalizedFaculty.includes(query) ||
-    (query === 'cntt' && normalizedFaculty.includes('cong nghe thong tin'));
-}
+document.addEventListener('DOMContentLoaded', () => {
+  const tbody = document.getElementById('trainingTableBody');
+  const manager = {
+    records: [],
+    filtered: [],
+    visibleCount: 0,
+    pageSize: 5
+  };
+  const year = document.getElementById('filterYear');
+  const semester = document.getElementById('filterSemester');
+  const inputs = [
+    document.getElementById('filterStudentId'),
+    document.getElementById('filterStudentName'),
+    document.getElementById('filterFaculty'),
+    document.getElementById('filterClass')
+  ];
+  const facultyInput = inputs[2];
+  const facultyCombobox = document.getElementById('trainingFacultyCombobox');
+  const facultyOptions = document.getElementById('trainingFacultyOptions');
+  const facultyToggle = document.getElementById('trainingFacultyToggle');
+  const rank = document.getElementById('filterRank');
+  const selectAll = document.getElementById('selectAllResults');
+  const showMore = document.getElementById('btnShowMore');
+  let faculties = [];
 
-const ALL_TRAINING_DATA = [
-  // 5 dòng ban đầu chuẩn 100% MH-30
-  {
-    id: 'SV001', name: 'Nguyễn Văn A', class: 'KTPM1-K18', schoolYear: '2023-2024', semester: 'Học kỳ 1',
-    activitiesCount: 5, score: 85, rank: 'Giỏi', eligible: true,
-    activities: [
-      { name: 'Hội thảo Hướng nghiệp 2023', date: '10/03/2023', organizer: 'Phòng CTSV', points: '+20' },
-      { name: 'Giải bóng đá Sinh viên', date: '15/04/2023', organizer: 'Đoàn trường', points: '+15' },
-      { name: 'Ngày hội Hiến máu nhân đạo', date: '28/04/2023', organizer: 'Hội Chữ thập đỏ', points: '+20' },
-      { name: 'Workshop Kỹ năng thuyết trình', date: '12/05/2023', organizer: 'CLB Kỹ năng', points: '+15' },
-      { name: 'Chiến dịch Mùa hè xanh', date: '15/07/2023', organizer: 'Đoàn trường', points: '+15' }
-    ]
-  },
-  {
-    id: 'SV002', name: 'Trần Thị B', class: 'KTPM1-K18', schoolYear: '2023-2024', semester: 'Học kỳ 1',
-    activitiesCount: 3, score: 60, rank: 'Trung bình', eligible: true,
-    activities: [
-      { name: 'Hội thảo Khởi nghiệp Đổi mới sáng tạo', date: '20/03/2023', organizer: 'Trung tâm ĐMST', points: '+20' },
-      { name: 'Ngày hội Tình nguyện Xanh', date: '01/06/2023', organizer: 'Hội Sinh viên', points: '+20' },
-      { name: 'Cuộc thi Rung Chuông Vàng', date: '18/09/2023', organizer: 'Liên Chi đoàn', points: '+20' }
-    ]
-  },
-  {
-    id: 'SV003', name: 'Lê Văn C', class: 'KTPM2-K18', schoolYear: '2023-2024', semester: 'Học kỳ 1',
-    activitiesCount: 6, score: 90, rank: 'Xuất sắc', eligible: true,
-    activities: [
-      { name: 'Cuộc thi Sáng tạo Robot', date: '22/05/2023', organizer: 'CLB Robot', points: '+20' },
-      { name: 'Olympic Tin học sinh viên cấp trường', date: '05/06/2023', organizer: 'Khoa CNTT', points: '+20' },
-      { name: 'Hội thảo Trí tuệ nhân tạo GenAI', date: '15/08/2023', organizer: 'CLB Tin học', points: '+15' },
-      { name: 'Giải chạy sinh viên khỏe', date: '25/08/2023', organizer: 'Đoàn trường', points: '+10' },
-      { name: 'Tập huấn Cán bộ Đoàn Hội', date: '10/09/2023', organizer: 'Đoàn trường', points: '+15' },
-      { name: 'Ngày hội Chào tân sinh viên', date: '05/10/2023', organizer: 'Hội Sinh viên', points: '+10' }
-    ]
-  },
-  {
-    id: 'SV004', name: 'Phạm Thị D', class: 'KTPM2-K18', schoolYear: '2023-2024', semester: 'Học kỳ 1',
-    activitiesCount: 3, score: 55, rank: 'Yếu', eligible: false,
-    activities: [
-      { name: 'Buổi sinh hoạt lớp định kỳ', date: '15/03/2023', organizer: 'Ban cán sự lớp', points: '+20' },
-      { name: 'Tham gia bầu cử Hội sinh viên', date: '10/05/2023', organizer: 'Hội Sinh viên', points: '+15' },
-      { name: 'Xem kịch truyền thống', date: '20/06/2023', organizer: 'Đội Văn nghệ', points: '+20' }
-    ]
-  },
-  {
-    id: 'SV005', name: 'Hoàng Văn E', class: 'KTPM3-K18', schoolYear: '2023-2024', semester: 'Học kỳ 1',
-    activitiesCount: 4, score: 75, rank: 'Khá', eligible: true,
-    activities: [
-      { name: 'Tọa đàm Giao lưu Cựu sinh viên', date: '14/04/2023', organizer: 'Ban liên lạc CSV', points: '+20' },
-      { name: 'Tham quan Doanh nghiệp FPT Software', date: '18/05/2023', organizer: 'Khoa CNTT', points: '+20' },
-      { name: 'Hội thảo An toàn thông tin mạng', date: '02/07/2023', organizer: 'CLB Tin học', points: '+20' },
-      { name: 'Dọn vệ sinh giảng đường xanh', date: '12/09/2023', organizer: 'Đoàn trường', points: '+15' }
-    ]
-  },
-
-  // Dữ liệu mở rộng
-  {
-    id: 'SV006', name: 'Đặng Tuấn Kiệt', class: 'KTPM1-K18', schoolYear: '2023-2024', semester: 'Học kỳ 1',
-    activitiesCount: 5, score: 88, rank: 'Giỏi', eligible: true,
-    activities: [
-      { name: 'Hackathon Sinh viên 2023', date: '12/04/2023', organizer: 'Khoa CNTT', points: '+25' },
-      { name: 'Tình nguyện Tiếp sức mùa thi', date: '25/06/2023', organizer: 'Đoàn trường', points: '+20' }
-    ]
-  },
-  {
-    id: 'SV007', name: 'Bùi Phương Thảo', class: 'KTPM3-K18', schoolYear: '2023-2024', semester: 'Học kỳ 1',
-    activitiesCount: 6, score: 92, rank: 'Xuất sắc', eligible: true,
-    activities: [
-      { name: 'Giao lưu Thanh niên Quốc tế', date: '15/03/2023', organizer: 'Phòng QHTT', points: '+20' },
-      { name: 'Cuộc thi Hùng biện Tiếng Anh', date: '10/05/2023', organizer: 'CLB Tiếng Anh', points: '+20' }
-    ]
-  },
-  {
-    id: 'SV008', name: 'Cao Đình Trọng', class: 'KTPM2-K18', schoolYear: '2023-2024', semester: 'Học kỳ 1',
-    activitiesCount: 2, score: 48, rank: 'Yếu', eligible: false,
-    activities: [
-      { name: 'Chào đón tân sinh viên', date: '08/09/2023', organizer: 'Đoàn trường', points: '+25' }
-    ]
-  },
-  {
-    id: 'SV009', name: 'Nguyễn Bích Ngọc', class: 'KTPM1-K18', schoolYear: '2023-2024', semester: 'Học kỳ 2',
-    activitiesCount: 4, score: 79, rank: 'Khá', eligible: true,
-    activities: [
-      { name: 'Giải Cầu lông Sinh viên', date: '05/04/2023', organizer: 'CLB Thể thao', points: '+20' }
-    ]
-  },
-  {
-    id: 'SV010', name: 'Vũ Minh Đức', class: 'KTPM3-K18', schoolYear: '2023-2024', semester: 'Học kỳ 2',
-    activitiesCount: 5, score: 84, rank: 'Giỏi', eligible: true,
-    activities: [
-      { name: 'Cuộc thi Ý tưởng Sáng tạo Trẻ', date: '15/03/2023', organizer: 'Đoàn trường', points: '+20' }
-    ]
-  },
-  {
-    id: 'SV011', name: 'Hà Thị Thu', class: 'KTPM2-K18', schoolYear: '2022-2023', semester: 'Học kỳ 1',
-    activitiesCount: 4, score: 76, rank: 'Khá', eligible: true,
-    activities: [
-      { name: 'Hội thao Khoa CNTT', date: '10/11/2022', organizer: 'Khoa CNTT', points: '+20' }
-    ]
-  },
-  {
-    id: 'SV012', name: 'Dương Văn Quý', class: 'KTPM1-K18', schoolYear: '2022-2023', semester: 'Học kỳ 1',
-    activitiesCount: 1, score: 42, rank: 'Yếu', eligible: false,
-    activities: [
-      { name: 'Sinh hoạt định kỳ', date: '15/10/2022', organizer: 'Chi đoàn', points: '+20' }
-    ]
-  }
-].map(student => ({
-  ...student,
-  faculty: student.faculty || 'Khoa Công nghệ thông tin'
-}));
-
-class TrainingScoreManager {
-  constructor() {
-    this.filteredData = [...ALL_TRAINING_DATA];
-    this.renderedCount = 0;
-    this.step = 5;
-
-    this.tbody = document.getElementById('trainingTableBody');
-    this.btnShowMore = document.getElementById('btnShowMore');
-    this.selectAllCb = document.getElementById('selectAllResults');
-    this.btnExportExcel = document.getElementById('btnExportExcel');
-    this.btnResetFilter = document.getElementById('btnResetFilter');
-    this.selYear = document.getElementById('filterYear');
-    this.selSemester = document.getElementById('filterSemester');
-    this.inputStudentId = document.getElementById('filterStudentId');
-    this.inputStudentName = document.getElementById('filterStudentName');
-    this.inputFaculty = document.getElementById('filterFaculty');
-    this.inputClass = document.getElementById('filterClass');
-    this.searchInputs = [
-      this.inputStudentId,
-      this.inputStudentName,
-      this.inputFaculty,
-      this.inputClass
-    ];
-    this.selRank = document.getElementById('filterRank');
-
-    this.kpiTotal = document.getElementById('kpiTotal');
-    this.kpiEligible = document.getElementById('kpiEligible');
-    this.kpiNotEligible = document.getElementById('kpiNotEligible');
-
-    this.initEvents();
-    this.applyFilter();
-  }
-
-  createRowElement(student) {
-    const tr = document.createElement('tr');
-    tr.className = 'table-row-new';
-    tr.innerHTML = `
-      <td style="text-align: center;"><input type="checkbox" class="table-checkbox training-row-checkbox" data-id="${student.id}"></td>
-      <td>${student.id}</td>
-      <td>${student.name}</td>
-      <td>${student.faculty}</td>
-      <td>${student.class}</td>
-      <td>${student.activitiesCount} -<a href="#" class="activity-detail-link">Xem chi tiết</a></td>
-      <td>${student.score}</td>
-      <td>${student.rank}</td>
-    `;
-
-    tr.querySelector('.activity-detail-link').addEventListener('click', (e) => {
-      e.preventDefault();
-      this.openActivityModal(student);
-    });
-
-    return tr;
-  }
-
-  initEvents() {
-    this.btnShowMore.addEventListener('click', () => this.loadMore());
-
-    this.selectAllCb.addEventListener('change', () => {
-      const cbs = this.tbody.querySelectorAll('.training-row-checkbox');
-      cbs.forEach(cb => cb.checked = this.selectAllCb.checked);
-    });
-
-    this.btnExportExcel.addEventListener('click', () => {
-      const selectedCount = this.tbody.querySelectorAll('.training-row-checkbox:checked').length;
-      const count = selectedCount > 0 ? selectedCount : this.filteredData.length;
-      alert(`Đã xuất thành công file Excel bảng điểm rèn luyện (${count} sinh viên)!`);
-    });
-
-    this.selYear.addEventListener('change', () => this.applyFilter());
-    this.selSemester.addEventListener('change', () => this.applyFilter());
-    this.selRank.addEventListener('change', () => this.applyFilter());
-    this.searchInputs.forEach(input => input.addEventListener('input', () => this.applyFilter()));
-
-    this.btnResetFilter.addEventListener('click', () => {
-      this.selYear.value = '2023-2024';
-      this.selSemester.value = 'Học kỳ 1';
-      this.searchInputs.forEach(input => input.value = '');
-      this.selRank.value = '';
-      this.applyFilter();
-    });
-  }
-
-  applyFilter() {
-    const yearVal = this.selYear.value;
-    const semVal = this.selSemester.value;
-    const idQuery = normalizeSearchText(this.inputStudentId.value);
-    const nameQuery = normalizeSearchText(this.inputStudentName.value);
-    const facultyQuery = normalizeSearchText(this.inputFaculty.value);
-    const classQuery = normalizeSearchText(this.inputClass.value);
-    const rankVal = this.selRank.value;
-
-    this.filteredData = ALL_TRAINING_DATA.filter(item => {
-      const matchYear = !yearVal || item.schoolYear === yearVal;
-      const matchSem = !semVal || item.semester === semVal;
-      const matchId = !idQuery || normalizeSearchText(item.id).includes(idQuery);
-      const matchName = !nameQuery || normalizeSearchText(item.name).includes(nameQuery);
-      const matchFaculty = !facultyQuery || matchesFaculty(item.faculty, facultyQuery);
-      const matchClass = !classQuery || normalizeSearchText(item.class).includes(classQuery);
-      const matchRank = !rankVal || item.rank === rankVal;
-      return matchYear && matchSem && matchId && matchName && matchFaculty && matchClass && matchRank;
-    });
-
-    // Update KPI numbers
-    const total = this.filteredData.length;
-    const eligibleCount = this.filteredData.filter(s => s.eligible).length;
-    const notEligibleCount = total - eligibleCount;
-
-    this.kpiTotal.textContent = total;
-    this.kpiEligible.textContent = eligibleCount;
-    this.kpiNotEligible.textContent = notEligibleCount;
-    document.getElementById('trainingResultSummary').textContent =
-      `Tìm thấy ${total} sinh viên phù hợp.`;
-
-    // Reset table cleanly and load first batch without jerkiness
-    this.tbody.innerHTML = '';
-    this.renderedCount = 0;
-    this.selectAllCb.checked = false;
-    this.selectAllCb.indeterminate = false;
-    if (total === 0) {
-      this.tbody.innerHTML = `
-        <tr>
-          <td colspan="8" style="text-align: center; padding: 32px; color: #6B7280;">
-            Không tìm thấy sinh viên phù hợp với điều kiện tìm kiếm.
-          </td>
-        </tr>
-      `;
-    }
-    this.loadMore();
-  }
-
-  loadMore() {
-    const nextBatch = this.filteredData.slice(this.renderedCount, this.renderedCount + this.step);
-    nextBatch.forEach(student => {
-      this.tbody.appendChild(this.createRowElement(student));
-    });
-    this.renderedCount += nextBatch.length;
-
-    if (this.filteredData.length === 0) {
-      this.btnShowMore.textContent = 'Không có kết quả';
-      this.btnShowMore.disabled = true;
-      this.btnShowMore.style.opacity = '0.7';
-    } else if (this.renderedCount >= this.filteredData.length) {
-      this.btnShowMore.textContent = `Đã hiển thị tất cả (${this.filteredData.length}/${this.filteredData.length})`;
-      this.btnShowMore.disabled = true;
-      this.btnShowMore.style.opacity = '0.7';
-    } else {
-      this.btnShowMore.textContent = 'Xem thêm';
-      this.btnShowMore.disabled = false;
-      this.btnShowMore.style.opacity = '1';
-    }
-
-    // Row checkbox listeners
-    const rowCbs = this.tbody.querySelectorAll('.training-row-checkbox');
-    rowCbs.forEach(cb => {
-      cb.addEventListener('change', () => {
-        const allChecked = Array.from(rowCbs).every(c => c.checked);
-        const someChecked = Array.from(rowCbs).some(c => c.checked);
-        this.selectAllCb.checked = allChecked;
-        this.selectAllCb.indeterminate = someChecked && !allChecked;
-      });
-    });
-  }
-
-  openActivityModal(student) {
-    document.getElementById('activityModalTitle').textContent = `Chi tiết hoạt động tham gia - ${student.name} (${student.id})`;
-    document.getElementById('activityStudentSummary').innerHTML = `
-      Sinh viên: <strong>${student.name} (${student.id})</strong> &bull; Khoa: <strong>${student.faculty}</strong> &bull; Lớp: <strong>${student.class}</strong> &bull; Điểm: <strong>${student.score}</strong> (${student.rank})
-    `;
-
-    const tbody = document.getElementById('activityDetailsTableBody');
-    tbody.innerHTML = '';
-
-    student.activities.forEach((act, i) => {
+  function render() {
+    const [idQuery, nameQuery, facultyQuery, classQuery] = inputs.map(input => normalizeSearchText(input.value));
+    manager.filtered = manager.records.filter(item =>
+      (!year.value || item.schoolYear === year.value) &&
+      (!semester.value || item.semester === semester.value) &&
+      (!idQuery || normalizeSearchText(item.studentCode).includes(idQuery)) &&
+      (!nameQuery || normalizeSearchText(item.studentName).includes(nameQuery)) &&
+      (!facultyQuery || normalizeSearchText(item.faculty).includes(facultyQuery)) &&
+      (!classQuery || normalizeSearchText(item.className).includes(classQuery)) &&
+      (!rank.value || item.rankName === rank.value)
+    );
+    const total = manager.filtered.length;
+    const eligible = manager.filtered.filter(item => item.eligible === true || item.eligible === 1).length;
+    document.getElementById('kpiTotal').textContent = String(total);
+    document.getElementById('kpiEligible').textContent = String(eligible);
+    document.getElementById('kpiNotEligible').textContent = String(total - eligible);
+    document.getElementById('trainingResultSummary').textContent = `Tìm thấy ${total} bảng điểm phù hợp.`;
+    tbody.replaceChildren();
+    manager.filtered.slice(0, manager.visibleCount).forEach(item => {
       const row = document.createElement('tr');
-      row.innerHTML = `
-        <td>${i + 1}</td>
-        <td>${act.name}</td>
-        <td>${act.date}</td>
-        <td>${act.organizer}</td>
-        <td style="color: #16A34A; font-weight: 600;">${act.points}</td>
-      `;
+      const checkboxCell = document.createElement('td');
+      checkboxCell.style.textAlign = 'center';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'table-checkbox training-row-checkbox';
+      checkbox.dataset.id = String(item.id);
+      checkboxCell.appendChild(checkbox);
+      row.appendChild(checkboxCell);
+      [
+        item.studentCode, item.studentName, item.faculty || '',
+        item.className || '', `${item.activitiesCount} - `
+      ].forEach((value, index) => {
+        const cell = document.createElement('td');
+        cell.textContent = String(value == null ? '' : value);
+        if (index === 4) {
+          const link = document.createElement('a');
+          link.href = '#';
+          link.className = 'activity-detail-link';
+          link.textContent = 'Xem chi tiết';
+          link.addEventListener('click', event => {
+            event.preventDefault();
+            openActivityModal(item);
+          });
+          cell.appendChild(link);
+        }
+        row.appendChild(cell);
+      });
+      [item.score, item.rankName].forEach(value => {
+        const cell = document.createElement('td');
+        cell.textContent = String(value == null ? '' : value);
+        row.appendChild(cell);
+      });
       tbody.appendChild(row);
     });
-
-    openModal('modalActivityDetails');
+    if (!total) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 8;
+      cell.textContent = 'Chưa có bảng điểm rèn luyện trong database phù hợp với bộ lọc.';
+      cell.style.textAlign = 'center';
+      cell.style.padding = '32px';
+      row.appendChild(cell);
+      tbody.appendChild(row);
+    }
+    showMore.disabled = manager.visibleCount >= total;
+    showMore.textContent = total && manager.visibleCount < total
+      ? 'Xem thêm' : `Đã hiển thị tất cả (${total}/${total})`;
+    selectAll.checked = false;
+    selectAll.indeterminate = false;
   }
-}
 
-document.addEventListener('DOMContentLoaded', () => {
-  new TrainingScoreManager();
+  function load() {
+    Promise.all([
+      window.SEMSAuth.api.adminRequest('GET', '/admin/training-scores'),
+      window.SEMSAuth.api.adminRequest('GET', '/admin/users/faculties')
+    ]).then(([result, facultyResult]) => {
+      if (!result.ok) {
+        manager.records = [];
+        window.SEMSAuth.toast('error', result.message || 'Không thể tải bảng điểm.');
+      } else {
+        manager.records = result.data || [];
+        populateFilter(year, 'Tất cả năm học', manager.records.map(item => item.schoolYear));
+        populateFilter(semester, 'Tất cả học kỳ', manager.records.map(item => item.semester));
+      }
+      if (!facultyResult.ok) {
+        faculties = Array.from(new Set(manager.records.map(item => item.faculty).filter(Boolean))).sort();
+        window.SEMSAuth.toast('error', facultyResult.message || 'Không thể tải danh sách khoa đầy đủ.');
+      } else {
+        faculties = facultyResult.data || [];
+      }
+      renderFacultyOptions();
+      manager.visibleCount = manager.pageSize;
+      render();
+    }).catch(() => {
+      manager.records = [];
+      window.SEMSAuth.toast('error', 'Không thể tải bảng điểm và danh sách khoa.');
+      manager.visibleCount = manager.pageSize;
+      render();
+    });
+  }
+
+  function populateFilter(select, placeholder, values) {
+    const selected = select.value;
+    const uniqueValues = Array.from(new Set(values.filter(Boolean))).sort();
+    select.replaceChildren(new Option(placeholder, ''));
+    uniqueValues.forEach(value => select.add(new Option(value, value)));
+    if (uniqueValues.includes(selected)) select.value = selected;
+  }
+
+  function renderFacultyOptions() {
+    const query = normalizeSearchText(facultyInput.value);
+    const matches = faculties.filter(faculty => normalizeSearchText(faculty).includes(query));
+    facultyOptions.replaceChildren();
+    if (!matches.length) {
+      const empty = document.createElement('div');
+      empty.className = 'faculty-combobox-empty';
+      empty.textContent = 'Không tìm thấy khoa.';
+      facultyOptions.appendChild(empty);
+      return;
+    }
+    matches.forEach(faculty => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'faculty-combobox-option';
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(facultyInput.value === faculty));
+      option.textContent = faculty;
+      option.addEventListener('click', () => {
+        facultyInput.value = faculty;
+        closeFacultyOptions();
+        render();
+      });
+      facultyOptions.appendChild(option);
+    });
+  }
+
+  function openFacultyOptions() {
+    renderFacultyOptions();
+    facultyOptions.hidden = false;
+    facultyInput.setAttribute('aria-expanded', 'true');
+    facultyToggle.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeFacultyOptions() {
+    facultyOptions.hidden = true;
+    facultyInput.setAttribute('aria-expanded', 'false');
+    facultyToggle.setAttribute('aria-expanded', 'false');
+  }
+
+  function openActivityModal(record) {
+    window.SEMSAuth.api.adminRequest('GET', `/admin/training-scores/${record.id}/activities`).then(result => {
+      if (!result.ok) {
+        window.SEMSAuth.toast('error', result.message || 'Không thể tải hoạt động.');
+        return;
+      }
+      document.getElementById('activityModalTitle').textContent =
+        `Chi tiết hoạt động - ${record.studentName} (${record.studentCode})`;
+      document.getElementById('activityStudentSummary').textContent =
+        `Sinh viên: ${record.studentName} (${record.studentCode}) · Khoa: ${record.faculty || '—'} · Lớp: ${record.className || '—'} · Điểm: ${record.score} (${record.rankName})`;
+      const activityBody = document.getElementById('activityDetailsTableBody');
+      activityBody.replaceChildren();
+      result.data.forEach((activity, index) => {
+        const row = document.createElement('tr');
+        [
+          index + 1,
+          activity.eventName || activity.name,
+          activity.occurredAt ? new Date(activity.occurredAt).toLocaleDateString('vi-VN') : '',
+          activity.organizer || '',
+          activity.points
+        ].forEach(value => {
+          const cell = document.createElement('td');
+          cell.textContent = String(value == null ? '' : value);
+          row.appendChild(cell);
+        });
+        activityBody.appendChild(row);
+      });
+      if (!result.data.length) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 5;
+        cell.textContent = 'Chưa có hoạt động được ghi nhận cho bảng điểm này.';
+        row.appendChild(cell);
+        activityBody.appendChild(row);
+      }
+      openModal('modalActivityDetails');
+    });
+  }
+
+  document.getElementById('btnShowMore').addEventListener('click', () => {
+    manager.visibleCount += manager.pageSize;
+    render();
+  });
+  document.getElementById('btnResetFilter').addEventListener('click', () => {
+    year.value = '';
+    semester.value = '';
+    inputs.forEach(input => { input.value = ''; });
+    closeFacultyOptions();
+    rank.value = '';
+    load();
+  });
+  [year, semester].forEach(select => select.addEventListener('change', render));
+  inputs.filter(input => input !== facultyInput).forEach(input => input.addEventListener('input', render));
+  facultyInput.addEventListener('input', () => {
+    openFacultyOptions();
+    render();
+  });
+  facultyInput.addEventListener('focus', openFacultyOptions);
+  facultyToggle.addEventListener('click', () => {
+    if (facultyOptions.hidden) {
+      openFacultyOptions();
+      facultyInput.focus();
+    } else {
+      closeFacultyOptions();
+    }
+  });
+  facultyInput.addEventListener('keydown', event => {
+    const options = Array.from(facultyOptions.querySelectorAll('[role="option"]'));
+    if (event.key === 'ArrowDown' && options.length) {
+      event.preventDefault();
+      options[0].focus();
+    } else if (event.key === 'Escape') {
+      closeFacultyOptions();
+    }
+  });
+  facultyOptions.addEventListener('keydown', event => {
+    const options = Array.from(facultyOptions.querySelectorAll('[role="option"]'));
+    const activeIndex = options.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown' && activeIndex < options.length - 1) {
+      event.preventDefault();
+      options[activeIndex + 1].focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (activeIndex <= 0) facultyInput.focus();
+      else options[activeIndex - 1].focus();
+    } else if (event.key === 'Escape') {
+      closeFacultyOptions();
+      facultyInput.focus();
+    }
+  });
+  document.addEventListener('click', event => {
+    if (!facultyCombobox.contains(event.target)) closeFacultyOptions();
+  });
+  rank.addEventListener('change', render);
+  selectAll.addEventListener('change', () => {
+    tbody.querySelectorAll('.training-row-checkbox').forEach(checkbox => {
+      checkbox.checked = selectAll.checked;
+    });
+  });
+  tbody.addEventListener('change', event => {
+    if (!event.target.matches('.training-row-checkbox')) return;
+    const checkboxes = Array.from(tbody.querySelectorAll('.training-row-checkbox'));
+    selectAll.checked = checkboxes.length > 0 && checkboxes.every(item => item.checked);
+    selectAll.indeterminate = checkboxes.some(item => item.checked) && !selectAll.checked;
+  });
+  document.getElementById('btnExportExcel').addEventListener('click', () => {
+    const selectedIds = new Set(Array.from(tbody.querySelectorAll('.training-row-checkbox:checked'))
+      .map(checkbox => Number(checkbox.dataset.id)));
+    const exportRows = manager.filtered.filter(item => !selectedIds.size || selectedIds.has(item.id));
+    if (!exportRows.length) {
+      window.SEMSAuth.toast('info', 'Không có bảng điểm để xuất.');
+      return;
+    }
+    const rows = [
+      ['Mã sinh viên', 'Họ và tên', 'Khoa', 'Lớp', 'Năm học', 'Học kỳ', 'Điểm', 'Xếp hạng'],
+      ...exportRows.map(item => [
+        item.studentCode, item.studentName, item.faculty, item.className,
+        item.schoolYear, item.semester, item.score, item.rankName
+      ])
+    ];
+    const escapeXml = value => String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+    const widths = [120, 220, 240, 120, 110, 80, 80, 130];
+    const columns = widths.map(width => `<Column ss:Width="${width}"/>`).join('');
+    const worksheetRows = rows.map((row, rowIndex) => `<Row>${row.map((value, columnIndex) => {
+      const isScore = rowIndex > 0 && columnIndex === 6 && Number.isFinite(Number(value));
+      const type = isScore ? 'Number' : 'String';
+      return `<Cell><Data ss:Type="${type}">${escapeXml(value)}</Data></Cell>`;
+    }).join('')}</Row>`).join('');
+    const workbook = `<?xml version="1.0" encoding="UTF-8"?>
+      <?mso-application progid="Excel.Sheet"?>
+      <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+        xmlns:o="urn:schemas-microsoft-com:office:office"
+        xmlns:x="urn:schemas-microsoft-com:office:excel"
+        xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+        xmlns:html="http://www.w3.org/TR/REC-html40">
+        <Worksheet ss:Name="Điểm rèn luyện">
+          <Table ss:ExpandedColumnCount="8" ss:ExpandedRowCount="${rows.length}" x:FullColumns="1" x:FullRows="1">
+            ${columns}${worksheetRows}
+          </Table>
+        </Worksheet>
+      </Workbook>`;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\uFEFF', workbook], {
+      type: 'application/vnd.ms-excel;charset=utf-8'
+    }));
+    link.download = 'training-scores.xls';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+
+  load();
 });
