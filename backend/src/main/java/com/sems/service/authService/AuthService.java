@@ -18,11 +18,15 @@ import com.sems.dto.authDTO.AuthResponse;
 import com.sems.dto.authDTO.ChangePasswordRequest;
 import com.sems.dto.authDTO.ForgotPasswordRequest;
 import com.sems.dto.authDTO.RegisterRequest;
+import com.sems.dto.authDTO.RequestTemporaryPasswordRequest;
 import com.sems.dto.authDTO.UpdateProfileRequest;
 import com.sems.dto.authDTO.ResendOtpRequest;
 import com.sems.dto.authDTO.ResetPasswordRequest;
 import com.sems.dto.authDTO.UserResponse;
 import com.sems.dto.authDTO.VerifyEmailRequest;
+import com.sems.dto.adminDTO.CreateAdminAccountRequest;
+import com.sems.dto.adminDTO.UpdateAdminAccountRequest;
+import com.sems.dto.adminDTO.UpdateAdminAccountStatusRequest;
 import com.sems.entity.OtpPurpose;
 import com.sems.entity.RefreshToken;
 import com.sems.entity.Role;
@@ -65,6 +69,9 @@ public class AuthService {
     // Băm giả để thời gian phản hồi khi email không tồn tại gần bằng khi email tồn tại (chống dò email qua độ trễ).
     private final String dummyHash;
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String TEMP_PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    private static final String TEMP_PASSWORD_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    private static final long TEMP_PASSWORD_VALID_HOURS = 24;
 
     public AuthService(UserRepository userRepository,
                        RoleRepository roleRepository,
@@ -91,6 +98,123 @@ public class AuthService {
         this.dummyHash = passwordEncoder.encode("sems-dummy-password");
     }
 
+    @Transactional
+    public UserResponse createAdminAccount(Integer adminId, CreateAdminAccountRequest req) {
+        String email = normalizeEmail(req.email());
+        String studentCode = req.studentCode().trim();
+
+        if (!SchoolEmailPolicy.isStudentAddress(email, studentCode)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Validation failed",
+                    Map.of("email", "Email trường phải khớp mã sinh viên và có tên miền @st.qnu.edu.vn"));
+        }
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new DuplicateResourceException("Email này đã được đăng ký");
+        }
+        if (studentProfileWriter.existsByStudentCode(studentCode)) {
+            throw new DuplicateResourceException("Mã sinh viên này đã có tài khoản");
+        }
+        if (!RoleName.STUDENT.equals(req.role()) && !RoleName.ORGANIZER.equals(req.role())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Vai trò không hợp lệ");
+        }
+
+        String roleName = req.role();
+        Role role = roleRepository.findByName(roleName).orElseThrow(() ->
+                new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Chưa khởi tạo vai trò " + roleName + " trong database"));
+        String temporaryPassword = generateTemporaryPassword();
+
+        User user = new User();
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(temporaryPassword));
+        user.setFullName(req.fullName().trim());
+        user.setStatus(UserStatus.ACTIVE);
+        user.setEmailVerified(true);
+        user.setTemporaryPasswordExpiresAt(LocalDateTime.now().plusHours(TEMP_PASSWORD_VALID_HOURS));
+        userRepository.save(user);
+
+        userRoleRepository.save(new UserRole(user, role, adminId));
+        studentProfileWriter.insert(user.getId(), studentCode, user.getFullName(),
+                null, req.facultyName(), null, email);
+        mailService.sendTemporaryPassword(email, user.getFullName(), temporaryPassword, TEMP_PASSWORD_VALID_HOURS);
+
+        return toResponse(user, List.of(roleName));
+    }
+
+    @Transactional
+    public UserResponse updateAdminAccount(Integer adminId, Integer userId, UpdateAdminAccountRequest req) {
+        User user = userRepository.findById(userId).orElseThrow(() ->
+                new BusinessException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản"));
+        ensureNotAdmin(userId);
+
+        Map<String, Object> studentProfile = studentProfileWriter.findByUserId(userId);
+        if (studentProfile == null || studentProfile.get("student_code") == null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "Tài khoản không có hồ sơ sinh viên nên không thể cập nhật theo luồng này");
+        }
+        String studentCode = String.valueOf(studentProfile.get("student_code"));
+        String email = normalizeEmail(req.email());
+        if (!SchoolEmailPolicy.isStudentAddress(email, studentCode)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "Email phải khớp mã sinh viên và có tên miền @st.qnu.edu.vn");
+        }
+        userRepository.findByEmailIgnoreCase(email)
+                .filter(existing -> !userId.equals(existing.getId()))
+                .ifPresent(existing -> {
+                    throw new DuplicateResourceException("Email này đã được tài khoản khác sử dụng");
+                });
+        if (!RoleName.STUDENT.equals(req.role()) && !RoleName.ORGANIZER.equals(req.role())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Vai trò không hợp lệ");
+        }
+        Role role = roleRepository.findByName(req.role()).orElseThrow(() ->
+                new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Chưa khởi tạo vai trò " + req.role() + " trong database"));
+
+        user.setFullName(req.fullName().trim());
+        user.setEmail(email);
+        userRepository.save(user);
+        studentProfileWriter.updateAccountDetails(userId, user.getFullName(), email, blankToNull(req.facultyName()));
+        userRoleRepository.deleteAllByUser_Id(userId);
+        userRoleRepository.save(new UserRole(user, role, adminId));
+
+        return toResponse(user, userRoleRepository.findRoleNamesByUserId(userId));
+    }
+
+    @Transactional
+    public UserResponse updateAdminAccountStatus(Integer userId, UpdateAdminAccountStatusRequest req) {
+        User user = userRepository.findById(userId).orElseThrow(() ->
+                new BusinessException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản"));
+        ensureNotAdmin(userId);
+        if (!UserStatus.ACTIVE.equals(req.status()) && !UserStatus.LOCKED.equals(req.status())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Trạng thái tài khoản không hợp lệ");
+        }
+
+        user.setStatus(req.status());
+        refreshTokenRepository.revokeAllActive(userId, LocalDateTime.now());
+        return toResponse(user, userRoleRepository.findRoleNamesByUserId(userId));
+    }
+
+    private void ensureNotAdmin(Integer userId) {
+        if (userRoleRepository.findRoleNamesByUserId(userId).contains(RoleName.ADMIN)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "Không thể chỉnh sửa tài khoản Admin");
+        }
+    }
+
+    private static String generateTemporaryPassword() {
+        char[] password = new char[16];
+        password[0] = TEMP_PASSWORD_LETTERS.charAt(RANDOM.nextInt(TEMP_PASSWORD_LETTERS.length()));
+        password[1] = "23456789".charAt(RANDOM.nextInt(8));
+        for (int i = 2; i < password.length; i++) {
+            password[i] = TEMP_PASSWORD_CHARS.charAt(RANDOM.nextInt(TEMP_PASSWORD_CHARS.length()));
+        }
+        for (int i = password.length - 1; i > 1; i--) {
+            int j = 2 + RANDOM.nextInt(i - 1);
+            char current = password[i];
+            password[i] = password[j];
+            password[j] = current;
+        }
+        return new String(password);
+    }
+
     // ------------------------------------------------------------------ Đăng ký / xác thực email
 
     /** Email đã đăng ký chưa: chỉ tính tài khoản ĐÃ xác thực; tài khoản chưa xác thực coi như chưa đăng ký. */
@@ -115,6 +239,11 @@ public class AuthService {
         String email = normalizeEmail(req.email());
         String phone = blankToNull(req.phone());
         String studentCode = req.studentCode().trim();
+
+        if (!SchoolEmailPolicy.isStudentAddress(email, studentCode)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Validation failed",
+                    Map.of("email", "Email trường phải khớp mã sinh viên và có tên miền @st.qnu.edu.vn"));
+        }
 
         // Tài khoản chưa xác thực email coi như chưa đăng ký: dọn đi để đăng ký lại từ đầu
         purgeIfUnverified(userRepository.findByEmailIgnoreCase(email).orElse(null));
@@ -258,6 +387,28 @@ public class AuthService {
                 .ifPresent(u -> otpService.issue(u, purpose));
     }
 
+    /** Không tiết lộ tài khoản tồn tại; chỉ cấp lại khi mật khẩu tạm thời đã hết hạn. */
+    @Transactional
+    public void requestTemporaryPassword(RequestTemporaryPasswordRequest req) {
+        userRepository.findByEmailIgnoreCase(normalizeEmail(req.email()))
+                .filter(user -> UserStatus.ACTIVE.equals(user.getStatus()))
+                .filter(user -> user.getTemporaryPasswordExpiresAt() != null
+                        && !user.getTemporaryPasswordExpiresAt().isAfter(LocalDateTime.now()))
+                .filter(user -> SchoolEmailPolicy.isStudentAddress(user.getEmail(), req.studentCode())
+                        || userRoleRepository.existsByUser_IdAndAssignerIdIsNotNull(user.getId()))
+                .filter(user -> studentProfileWriter.hasStudentCode(user.getId(), req.studentCode().trim()))
+                .ifPresent(user -> {
+                    String temporaryPassword = generateTemporaryPassword();
+                    user.setPasswordHash(passwordEncoder.encode(temporaryPassword));
+                    user.setTemporaryPasswordExpiresAt(LocalDateTime.now().plusHours(TEMP_PASSWORD_VALID_HOURS));
+                    user.setFailedLoginCount(0);
+                    user.setLockedUntil(null);
+                    refreshTokenRepository.revokeAllActive(user.getId(), LocalDateTime.now());
+                    mailService.sendTemporaryPassword(
+                            user.getEmail(), user.getFullName(), temporaryPassword, TEMP_PASSWORD_VALID_HOURS);
+                });
+    }
+
     // ------------------------------------------------------------------ Đăng nhập / token
 
     @Transactional(noRollbackFor = BusinessException.class)
@@ -293,6 +444,11 @@ public class AuthService {
         if (!user.isEmailVerified()) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "Email chưa được xác thực",
                     Map.of("errorCode", "EMAIL_NOT_VERIFIED"));
+        }
+        if (user.getTemporaryPasswordExpiresAt() != null
+                && !user.getTemporaryPasswordExpiresAt().isAfter(now)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN,
+                    "Mật khẩu tạm thời đã hết hạn. Vui lòng yêu cầu cấp mật khẩu mới");
         }
 
         user.setFailedLoginCount(0);
@@ -395,6 +551,7 @@ public class AuthService {
         otpService.verify(user, OtpPurpose.RESET_PASSWORD, req.otp());
 
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        user.setTemporaryPasswordExpiresAt(null);
         user.setEmailVerified(true);   // đã chứng minh sở hữu email bằng OTP
         user.setFailedLoginCount(0);
         user.setLockedUntil(null);
@@ -414,6 +571,7 @@ public class AuthService {
                     Map.of("newPassword", "Mật khẩu mới phải khác mật khẩu hiện tại"));
         }
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        user.setTemporaryPasswordExpiresAt(null);
         // Thu hồi mọi phiên cũ (mọi thiết bị) rồi cấp cặp token mới cho thiết bị đang đổi mật khẩu,
         // để người dùng không bị đăng xuất ngay sau khi đổi.
         refreshTokenRepository.revokeAllActive(userId, LocalDateTime.now());
