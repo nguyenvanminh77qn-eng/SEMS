@@ -63,4 +63,36 @@ public class MailService {
             throw new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "Không gửi được email. Vui lòng thử lại sau");
         }
     }
+
+    public void sendTemporaryPassword(String to, String fullName, String temporaryPassword, long validHours) {
+        if (!props.mail().enabled()) {
+            throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Gửi email đang tắt. Hãy bật MAIL_ENABLED và cấu hình SMTP trước khi tạo tài khoản");
+        }
+        JavaMailSender sender = mailSender.getIfAvailable();
+        if (sender == null) {
+            log.error("Chưa cấu hình spring.mail.* nên không gửi được mật khẩu tạm thời");
+            throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Chưa cấu hình dịch vụ email. Vui lòng liên hệ quản trị viên");
+        }
+
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(props.mail().from());
+        message.setTo(to);
+        message.setSubject("[SEMS] Thông tin đăng nhập tài khoản");
+        message.setText("Xin chào " + fullName + ",\n\n"
+                + "Thông tin đăng nhập tài khoản SEMS của bạn:\n"
+                + "Email đăng nhập: " + to + "\n"
+                + "Mật khẩu tạm thời: " + temporaryPassword + "\n\n"
+                + "Mật khẩu này có hiệu lực trong " + validHours + " giờ. "
+                + "Sau khi đăng nhập, hãy đổi mật khẩu trong phần Cài đặt tài khoản. "
+                + "Vui lòng không chia sẻ mật khẩu này với người khác.");
+        try {
+            sender.send(message);
+        } catch (MailException e) {
+            log.error("Gửi mật khẩu tạm thời thất bại tới {}", to, e);
+            throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Không gửi được email. Kiểm tra cấu hình SMTP rồi thử lại");
+        }
+    }
 }

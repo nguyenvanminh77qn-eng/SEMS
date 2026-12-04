@@ -19,6 +19,7 @@ import com.sems.dto.authDTO.ForgotPasswordRequest;
 import com.sems.dto.authDTO.LoginRequest;
 import com.sems.dto.authDTO.RefreshTokenRequest;
 import com.sems.dto.authDTO.RegisterRequest;
+import com.sems.dto.authDTO.RequestTemporaryPasswordRequest;
 import com.sems.dto.authDTO.UpdateProfileRequest;
 import com.sems.dto.authDTO.ResendOtpRequest;
 import com.sems.dto.authDTO.ResetPasswordRequest;
@@ -89,6 +90,12 @@ public class AuthController {
     public ApiResponse<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         authService.forgotPassword(request);
         return ApiResponse.ok("Nếu email tồn tại trong hệ thống, mã OTP đặt lại mật khẩu đã được gửi", null);
+    }
+
+    @PostMapping("/temporary-password/resend")
+    public ApiResponse<Void> requestTemporaryPassword(@Valid @RequestBody RequestTemporaryPasswordRequest request) {
+        authService.requestTemporaryPassword(request);
+        return ApiResponse.ok("Nếu thông tin khớp với tài khoản có mật khẩu tạm đã hết hạn, mật khẩu mới sẽ được gửi qua email", null);
     }
 
     /** Bước "xác nhận OTP" của quên mật khẩu: chỉ kiểm tra mã đúng hay sai, chưa đổi mật khẩu. */

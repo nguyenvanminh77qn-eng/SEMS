@@ -10,6 +10,8 @@ public record RegisterRequest(
         @NotBlank(message = "Email không được để trống")
         @Email(message = "Email chưa đúng định dạng")
         @Size(max = 150, message = "Email tối đa 150 ký tự")
+        @Pattern(regexp = "(?i)^[a-z]+\\d{10}@st\\.qnu\\.edu\\.vn$",
+                message = "Email phải có dạng ten+mã sinh viên@st.qnu.edu.vn")
         String email,
 
         // BCrypt chỉ xét 72 byte đầu nên giới hạn 72 ký tự.
@@ -24,8 +26,8 @@ public record RegisterRequest(
 
         // students.student_code là NOT NULL trong database nên đăng ký sinh viên phải có mã.
         @NotBlank(message = "Mã sinh viên không được để trống")
-        @Size(max = 20, message = "Mã sinh viên tối đa 20 ký tự")
-        @Pattern(regexp = "^\\d+$", message = "Mã sinh viên chỉ gồm chữ số")
+        @Size(min = 10, max = 10, message = "Mã sinh viên phải gồm đúng 10 chữ số")
+        @Pattern(regexp = "^\\d{10}$", message = "Mã sinh viên phải gồm đúng 10 chữ số")
         String studentCode,
 
         @Size(max = 50, message = "Lớp tối đa 50 ký tự")

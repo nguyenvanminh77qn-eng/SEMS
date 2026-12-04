@@ -12,4 +12,8 @@ public interface UserRoleRepository extends JpaRepository<UserRole, Integer> {
 
     @Query("select ur.role.name from UserRole ur where ur.user.id = :userId order by ur.role.name")
     List<String> findRoleNamesByUserId(@Param("userId") Integer userId);
+
+    boolean existsByUser_IdAndAssignerIdIsNotNull(Integer userId);
+
+    void deleteAllByUser_Id(Integer userId);
 }
