@@ -4,6 +4,7 @@
   var me = A.currentUser();          // trang này có data-guard="auth" nên chắc chắn đã đăng nhập
   if (!me) return;
   var busy = false;
+  $('profileClose').href = A.roleHome(me);
 
   function err(id, msg) { var e = $('e-' + id); if (e) e.textContent = msg || ''; $(id).classList.toggle('bad', !!msg); $(id).setAttribute('aria-invalid', msg ? 'true' : 'false'); return !msg; }
   function clearErrors(form) {
@@ -19,9 +20,9 @@
     $('faculty').value = me.faculty || '';
     $('phone').value = me.phone || '';
     $('email').value = me.email || '';
-    // Email là định danh đăng nhập nên không sửa ở đây; mã sinh viên thì sửa được
-    $('email').readOnly = true;
-    $('email').title = 'Email đăng nhập, không đổi được';
+    // Email và mã sinh viên là định danh tài khoản nên không sửa ở đây
+    $('email').readOnly = true; $('studentid').readOnly = true;
+    $('email').title = 'Email đăng nhập, không đổi được'; $('studentid').title = 'Mã sinh viên không đổi được';
     var g = document.querySelector('input[name="gender"][value="' + (me.gender || 'Nam') + '"]');
     if (g) g.checked = true;
   }
@@ -57,6 +58,7 @@
     });
   });
 
+  A.pwMeter($('new1'));
 
   document.querySelectorAll('.eye').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -213,4 +215,14 @@
 
   fillForm();
   fillSide();
+  A.api.me().then(function (res) {
+    if (!res.ok) {
+      A.toast('error', res.message || 'Không thể tải thông tin tài khoản mới nhất.');
+      return;
+    }
+    if (res.user.id !== me.id) return;
+    me = res.user;
+    fillForm();
+    fillSide();
+  });
 })();

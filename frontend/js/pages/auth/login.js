@@ -25,12 +25,43 @@
     $(id).addEventListener('input', function () { err(id, ''); });
   });
 
+  var temporaryPasswordForm = $('temporaryPasswordForm');
+  $('showTemporaryPasswordForm').addEventListener('click', function () {
+    temporaryPasswordForm.hidden = !temporaryPasswordForm.hidden;
+    if (!temporaryPasswordForm.hidden) {
+      $('temporaryEmail').value = $('email').value.trim();
+      $('temporaryEmail').focus();
+    }
+  });
+  temporaryPasswordForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = $('temporaryEmail').value.trim();
+    var studentCode = $('temporaryStudentCode').value.trim();
+    if (!$('temporaryEmail').checkValidity() || !/^\d{10}$/.test(studentCode)) {
+      A.toast('error', 'Nhập email tài khoản hợp lệ và mã sinh viên gồm đúng 10 chữ số.');
+      return;
+    }
+    var button = temporaryPasswordForm.querySelector('button[type="submit"]');
+    A.setLoading(button, true, 'Đang gửi...');
+    A.api.requestTemporaryPassword(email, studentCode).then(function (result) {
+      A.setLoading(button, false);
+      if (!result.ok) {
+        A.toast('error', result.message);
+        return;
+      }
+      A.toast('success', 'Nếu thông tin khớp với tài khoản có mật khẩu tạm đã hết hạn, mật khẩu mới sẽ được gửi qua email.');
+      temporaryPasswordForm.reset();
+    });
+  });
+
   var busy = false;
   $('f').addEventListener('submit', function (e) {
     e.preventDefault();
     if (busy) return;
     var ok = [
-      err('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').value.trim()) ? '' : 'Vui lòng nhập email hợp lệ'),
+      err('email', /^[a-z]+\d{10}@st\.qnu\.edu\.vn$/i.test($('email').value.trim()) ||
+        /^[^\s@]+@qnu\.edu\.vn$/i.test($('email').value.trim())
+        ? '' : 'Dùng email trường @st.qnu.edu.vn (admin có thể dùng @qnu.edu.vn)'),
       err('password', $('password').value ? '' : 'Vui lòng nhập mật khẩu')
     ].every(Boolean);
     if (!ok) { A.toast('error', 'Vui lòng điền đầy đủ thông tin đăng nhập.'); A.focusFirstError($('f')); return; }
@@ -46,6 +77,13 @@
           try { sessionStorage.setItem('sems_verify_email', JSON.stringify($('email').value.trim())); } catch (e) { /* bỏ qua */ }
           A.toast('info', 'Email chưa được xác thực. Đang chuyển sang bước nhập mã OTP...', 3500);
           setTimeout(function () { location.href = 'register.html?verify=1'; }, 1200);
+          return;
+        }
+        if (res.code === 'TEMP_PASSWORD_EXPIRED') {
+          temporaryPasswordForm.hidden = false;
+          $('temporaryEmail').value = $('email').value.trim();
+          A.toast('error', res.message);
+          $('temporaryStudentCode').focus();
           return;
         }
         if (res.field && $('e-' + res.field)) { err(res.field, res.message); $(res.field).focus(); }

@@ -19,11 +19,7 @@
       <section class="card filter-card">
         <span class="filter-item-label">Thống kê theo năm</span>
         <div class="filter-item">
-          <select class="form-control filter-select" id="clubYearSelect">
-            <option value="2024">2024</option>
-            <option value="2023" selected>2023</option>
-            <option value="2022">2022</option>
-          </select>
+          <select class="form-control filter-select" id="clubYearSelect"></select>
         </div>
         <div class="filter-item">
           <select class="form-control filter-select" id="clubSemesterSelect">
@@ -38,6 +34,15 @@
             <option value="1">Tháng 1</option>
             <option value="2">Tháng 2</option>
             <option value="3">Tháng 3</option>
+            <option value="4">Tháng 4</option>
+            <option value="5">Tháng 5</option>
+            <option value="6">Tháng 6</option>
+            <option value="7">Tháng 7</option>
+            <option value="8">Tháng 8</option>
+            <option value="9">Tháng 9</option>
+            <option value="10">Tháng 10</option>
+            <option value="11">Tháng 11</option>
+            <option value="12">Tháng 12</option>
           </select>
         </div>
         <button class="btn btn-primary" id="btnFilterSubmit">Thống kê</button>
@@ -48,21 +53,22 @@
       <section class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Tổng đơn vị/CLB</div>
-          <div class="kpi-value" id="kpiClubsCount">150</div>
+          <div class="kpi-value" id="kpiClubsCount">0</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Tổng sự kiện</div>
-          <div class="kpi-value" id="kpiClubsEvents">750</div>
+          <div class="kpi-value" id="kpiClubsEvents">0</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Tổng lượt tham gia</div>
-          <div class="kpi-value" id="kpiClubsStudents">12,500</div>
+          <div class="kpi-label">Tổng lượt sinh viên tham gia</div>
+          <div class="kpi-value" id="kpiClubsStudents">0</div>
         </div>
       </section>
 
       <!-- Ranking Table Section -->
       <section class="card">
         <h2 class="chart-title">Xếp hạng đơn vị/CLB</h2>
+        <p class="ranking-note">Xếp hạng kết hợp số lượt tham gia và tỷ lệ tham gia.</p>
         <div class="table-responsive">
           <table class="data-table">
             <thead>
@@ -70,12 +76,14 @@
                 <th>Xếp hạng</th>
                 <th>Tên đơn vị/CLB</th>
                 <th>Số sự kiện tổ chức</th>
-                <th>Số sinh viên tham gia</th>
+                <th>Số lượt đăng ký</th>
+                <th>Số lượt tham gia</th>
                 <th>Tỷ lệ tham gia</th>
+                <th>Chi tiết</th>
               </tr>
             </thead>
             <tbody id="clubsRankingTableBody">
-              <!-- Rendered by JS with See More functionality -->
+              <!-- Rendered by JS -->
             </tbody>
           </table>
         </div>
@@ -86,13 +94,44 @@
 
       <!-- Horizontal Bar Chart Section -->
       <section class="card">
-        <h2 class="chart-title">Top 5 đơn vị/CLB theo lượt tham gia</h2>
+        <h2 class="chart-title">Top 5 theo số lượt tham gia và tỷ lệ</h2>
         <div id="clubsParticipationChart"></div>
       </section>
     </main>
 
+  <div class="modal-overlay" id="modalClubDetail">
+    <div class="modal-content" style="max-width: 760px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="clubDetailTitle" style="font-size: 17px;">Chi tiết đơn vị/CLB</h2>
+        <button class="modal-close-btn" data-close>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tên sự kiện</th>
+                <th>Ngày tổ chức</th>
+                <th>Số lượt đăng ký</th>
+                <th>Số lượt tham gia</th>
+                <th>Tỷ lệ tham gia</th>
+              </tr>
+            </thead>
+            <tbody id="clubDetailEventsTableBody"></tbody>
+          </table>
+        </div>
+        <p id="clubDetailSummary" class="club-detail-summary"></p>
+        <div class="modal-footer" style="padding: 16px 0 0; margin-top: 16px;">
+          <button type="button" class="btn btn-primary" data-close>Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="../../js/components/charts.js"></script>
+  <script src="../../js/components/modal.js"></script>
   <script src="../../js/config/navigation.js"></script>
+  <script src="../../js/pages/auth/auth-core.js"></script>
   <script src="../../js/components/layout.js"></script>
   <script src="../../js/main.js"></script>
   <script src="../../js/pages/admin/stats-clubs.js"></script>

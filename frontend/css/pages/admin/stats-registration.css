@@ -21,6 +21,36 @@
   color: var(--color-text-main);
 }
 
+.registration-detail-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.registration-event-search {
+  width: min(100%, 320px);
+}
+
+.registration-event-search .form-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .registration-detail-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .registration-event-search {
+    width: 100%;
+  }
+}
+
 .chart-legend {
   display: flex;
   align-items: center;

@@ -278,6 +278,63 @@
         if (r.body && r.body.result && r.body.result.accessToken) saveTokens(r.body.result);
         return { ok: true };
       }).catch(netFail);
+    },
+
+    createAdminAccount: function (d) {
+      var body = {
+        studentCode: String(d.studentCode || '').trim(),
+        fullName: String(d.fullName || '').trim(),
+        facultyName: String(d.facultyName || '').trim(),
+        email: String(d.email || '').trim(),
+        role: d.role
+      };
+      return authRequest('POST', '/admin/users', body).then(function (r) {
+        return ok2xx(r) ? { ok: true, user: r.body.result } : toFail(r, {
+          studentCode: 'addStudentId',
+          fullName: 'addFullName',
+          facultyName: 'addFaculty',
+          email: 'addEmail',
+          role: 'addRole'
+        }, [['Email', 'addEmail'], ['Mã sinh viên', 'addStudentId']]);
+      }).catch(netFail);
+    },
+
+    getAdminAnalytics: function (report, year) {
+      if (['overview', 'events', 'students', 'registrations', 'units'].indexOf(report) === -1) {
+        return Promise.resolve(fail('invalid_request', 'Loại thống kê không hợp lệ.'));
+      }
+      var selectedYear = Number(year);
+      var path = '/admin/analytics/' + report;
+      if (Number.isInteger(selectedYear) && selectedYear >= 2000 && selectedYear <= 2100) {
+        path += '?year=' + selectedYear;
+      }
+      return authRequest('GET', path).then(function (r) {
+        if (!ok2xx(r)) return toFail(r);
+        return { ok: true, data: r.body.result };
+      }).catch(netFail);
+    },
+
+    adminRequest: function (method, path, body) {
+      if (!/^(GET|POST|PUT|PATCH|DELETE)$/.test(method) ||
+          !/^\/admin\/(users|events|news|notifications|training-scores)(\/[A-Za-z0-9-]+)*(?:\?.*)?$/.test(path)) {
+        return Promise.resolve(fail('invalid_request', 'Yêu cầu quản trị không hợp lệ.'));
+      }
+      return authRequest(method, path, body).then(function (r) {
+        if (!ok2xx(r)) return toFail(r);
+        return { ok: true, data: r.body && r.body.result };
+      }).catch(netFail);
+    },
+
+    requestTemporaryPassword: function (email, studentCode) {
+      return rawFetch('POST', '/auth/temporary-password/resend', {
+        email: String(email || '').trim(),
+        studentCode: String(studentCode || '').trim()
+      }).then(function (r) {
+        return ok2xx(r) ? { ok: true } : toFail(r, {
+          email: 'temporaryEmail',
+          studentCode: 'temporaryStudentCode'
+        });
+      }).catch(netFail);
     }
   };
 
@@ -345,12 +402,12 @@
       }).catch(function () { /* bỏ qua */ });
     } catch (e) { /* bỏ qua */ }
   }
-  function logout() {
+  function logout(redirectUrl) {
     var t = getTokens();
     if (t && t.refreshToken) revokeOnServer(t.refreshToken);
     endSession();
     flash('success', 'Bạn đã đăng xuất.');
-    location.href = 'home.html';
+    location.href = redirectUrl || 'home.html';
   }
 
   /* ---------- 4. THÔNG BÁO & HỘP THOẠI ---------- */

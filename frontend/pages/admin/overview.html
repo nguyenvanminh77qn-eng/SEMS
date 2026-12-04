@@ -38,15 +38,15 @@
     <section class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-label">Tổng số sinh viên</div>
-        <div class="kpi-value">1,500</div>
+        <div class="kpi-value" id="overviewStudentCount">0</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Tổng số sự kiện</div>
-        <div class="kpi-value">120</div>
+        <div class="kpi-value" id="overviewEventCount">0</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">CLB / Đơn vị tổ chức</div>
-        <div class="kpi-value">150</div>
+        <div class="kpi-value" id="overviewUnitCount">0</div>
       </div>
     </section>
 
@@ -57,7 +57,7 @@
         <div class="dash-head">
           <div>
             <h2 class="dash-title">Danh sách sự kiện</h2>
-            <p class="ev-page-sub">Các sự kiện đang được quản lý</p>
+            <p class="ev-page-sub">Sự kiện trong năm hiện tại</p>
           </div>
           <a class="btn btn-primary" href="events.html">Xem tất cả</a>
         </div>
@@ -76,7 +76,7 @@
 
         <div class="dash-chart-head">
           <h3>Thống kê điểm danh</h3>
-          <span class="ev-page-sub">Tổng hợp các sự kiện</span>
+          <span class="ev-page-sub">Tổng hợp từ bản ghi điểm danh</span>
         </div>
         <div class="dash-chart-wrap"><canvas id="attendanceChart"></canvas></div>
         <div class="dash-legend">
@@ -88,9 +88,9 @@
   </main>
 
   <script src="../../js/config/navigation.js"></script>
+  <script src="../../js/pages/auth/auth-core.js"></script>
   <script src="../../js/components/layout.js"></script>
   <script src="../../js/main.js"></script>
-  <script src="../../js/pages/admin/event-shared.js"></script>
   <script src="../../js/pages/admin/overview.js"></script>
 </body>
 </html>
