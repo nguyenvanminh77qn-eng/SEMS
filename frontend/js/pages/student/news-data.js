@@ -46,33 +46,81 @@ window.QNNews = (function () {
   const strip = (s) => String(s || "").replace(/\s+/g, " ").trim();
 
   // Bài do quản trị viên đăng (nếu có)
-  function adminNews() {
+ 
+  // Tin tức do Admin đăng: lấy từ Backend
+  let backendNews = [];
+
+  const ready = (async () => {
     try {
-      const raw = JSON.parse(localStorage.getItem("sems-news-v2"));
-      if (!Array.isArray(raw)) return [];
-      return raw.filter((n) => n && n.title).map((n) => {
-        const text = String(n.body || "");
+      const api = window.SEMSAuth && window.SEMSAuth.api;
+
+      if (!api || typeof api.publicRequest !== "function") {
+        console.warn("Chưa có publicRequest để tải tin tức.");
+        return;
+      }
+
+      const result = await api.publicRequest("GET", "/public/news");
+
+      if (!result.ok || !Array.isArray(result.data)) {
+        console.warn("Không tải được tin tức từ Backend:", result);
+        return;
+      }
+
+      backendNews = result.data.map((item) => {
+        const content = String(item.body || "");
+        const plainText = strip(content.replace(/<[^>]*>/g, " "));
+
         return {
-          id: "a" + n.id, cat: "Tin nhà trường", date: isoOf(n.ts || Date.now()), unit: "Ban quản trị",
-          title: n.title, sum: strip(text).slice(0, 150) + (strip(text).length > 150 ? "…" : ""),
-          body: text.split(/\n+/).filter(Boolean).map((p) => "<p>" + Q.esc(p) + "</p>").join("") || "<p>" + Q.esc(n.title) + "</p>",
-          image: n.image && /^https?:|^data:image\//.test(n.image) ? n.image : "",
+          id: "api-" + item.id,
+          cat: "Tin nhà trường",
+          date: item.createdAt ? item.createdAt.slice(0, 10) : "",
+          unit: item.author || "Ban quản trị",
+          title: item.title || "Tin tức",
+          sum: plainText.slice(0, 150) +
+            (plainText.length > 150 ? "…" : ""),
+          body: content
+            .split(/\r?\n+/)
+            .filter((p) => p.trim())
+            .map((p) => "<p>" + Q.esc(p) + "</p>")
+            .join("") || "<p>" + Q.esc(item.title || "") + "</p>",
+          image: item.image || ""
         };
       });
-    } catch (e) { return []; }
-  }
+    } catch (error) {
+      console.error("Lỗi tải tin tức:", error);
+    }
+  })();
 
-  const all = () => SAMPLE.concat(adminNews()).sort((a, b) => b.date.localeCompare(a.date));
-  const byId = (id) => all().find((n) => n.id === String(id));
+  // Gộp tin mẫu và tin Admin đăng từ Backend
+  const all = () =>
+    SAMPLE.concat(backendNews).sort((a, b) =>
+      b.date.localeCompare(a.date)
+    );
+
+  const byId = (id) =>
+    all().find((n) => n.id === String(id));
+
   const fmt = (iso) => Q.fmtDMY(Q.parseDate(iso));
-  const readMin = (n) => Math.max(1, Math.round(strip(String(n.body).replace(/<[^>]+>/g, " ")).split(" ").length / 180));
 
-  // Khung ảnh bìa: dùng ảnh của bài nếu có, không thì nền gradient theo chuyên mục
+  const readMin = (n) =>
+    Math.max(
+      1,
+      Math.round(
+        strip(String(n.body).replace(/<[^>]+>/g, " "))
+          .split(" ").length / 180
+      )
+    );
+
   function thumb(n, cls) {
     const c = CAT_CLASS[n.cat] || "c-nha-truong";
-    const img = n.image ? '<img src="' + Q.esc(n.image) + '" alt="" loading="lazy" onerror="this.remove()">' : "";
-    return '<div class="nthumb ' + c + " " + (cls || "") + '" aria-hidden="true"><span>' + Q.esc(n.cat) + "</span>" + img + "</div>";
+    const img = n.image
+      ? '<img src="' + Q.esc(n.image) + '" alt="" loading="lazy" onerror="this.remove()">'
+      : "";
+
+    return '<div class="nthumb ' + c + " " + (cls || "") +
+      '" aria-hidden="true"><span>' + Q.esc(n.cat) +
+      "</span>" + img + "</div>";
   }
 
-  return { CATS, CAT_CLASS, all, byId, fmt, readMin, thumb };
+  return { CATS, CAT_CLASS, all, byId, fmt, readMin, thumb, ready };
 })();

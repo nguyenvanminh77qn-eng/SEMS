@@ -325,6 +325,38 @@
       }).catch(netFail);
     },
 
+    // API công khai: sự kiện và tin tức dành cho Student
+publicRequest: function (method, path) {
+  if (!/^(GET)$/.test(method) ||
+      !/^\/public\/(events|news)(\/[A-Za-z0-9-]+)*(?:\?.*)?$/.test(path)) {
+    return Promise.resolve(fail('invalid_request', 'Đường dẫn API công khai không hợp lệ.'));
+  }
+
+  return rawFetch(method, path).then(function (r) {
+    if (!ok2xx(r)) return toFail(r);
+    return {
+      ok: true,
+      data: r.body && r.body.result
+    };
+  }).catch(netFail);
+},
+
+// API dành riêng cho Student, sử dụng JWT và tự refresh token
+studentRequest: function (method, path, body) {
+  if (!/^(GET|POST|PATCH|DELETE)$/.test(method) ||
+      !/^\/student\/notifications(?:\/[0-9]+(?:\/read)?|\/read-all)?(?:\?.*)?$/.test(path)) {
+    return Promise.resolve(fail('invalid_request', 'Đường dẫn API sinh viên không hợp lệ.'));
+  }
+
+  return authRequest(method, path, body).then(function (r) {
+    if (!ok2xx(r)) return toFail(r);
+    return {
+      ok: true,
+      data: r.body && r.body.result
+    };
+  }).catch(netFail);
+},
+
     requestTemporaryPassword: function (email, studentCode) {
       return rawFetch('POST', '/auth/temporary-password/resend', {
         email: String(email || '').trim(),
@@ -649,5 +681,9 @@
     validatePassword: validatePassword, pwMeter: pwMeter, focusFirstError: focusFirstError
   };
 
-  init();
+    // Cho phép Student sử dụng API mà không khởi tạo lại Header.
+  if (!window.SEMS_AUTH_API_ONLY) {
+    init();
+  }
 })();
+

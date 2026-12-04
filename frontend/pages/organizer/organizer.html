@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="../../images/admin/logo.png">
     <title>SEMS - Organizer Dashboard</title>
 
     <!-- CSS: thứ tự nạp quan trọng (chung trước, từng màn hình sau) -->
@@ -23,8 +24,8 @@
              ============================================================ -->
         <header class="header">
             <div class="header-left">
-                <img src="../../images\student/logo.png" alt="Logo Đại học Quy Nhơn" class="school-logo">
-                <div>
+                <img src="../../images/student/logo.png" alt="Logo Đại học Quy Nhơn" class="school-logo" onclick="showEventPage()" style="cursor:pointer">
+                <div onclick="showEventPage()" style="cursor:pointer">
                     <h1>Organizer Dashboard - Overview</h1>
                     <p>Hệ thống quản lý sự kiện sinh viên</p>
                 </div>
@@ -63,13 +64,9 @@
                             <small>Organizer</small>
                         </div>
                         <div class="dropdown-list">
-                            <button class="dropdown-item" onclick="showToast('Chức năng Hồ sơ nằm ngoài phạm vi màn hình Organizer.')">
+                            <button class="dropdown-item" onclick="openProfileModal()">
                                 <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
                                 Hồ sơ của tôi
-                            </button>
-                            <button class="dropdown-item" onclick="showToast('Chức năng Đổi mật khẩu nằm ngoài phạm vi màn hình Organizer.')">
-                                <svg viewBox="0 0 24 24"><path d="M2 17h20v2H2v-2zm1.15-4.05L4 11.47l.85 1.48 1.3-.75-.85-1.48H7v-1.5H5.3l.85-1.47L4.85 7 4 8.47 3.15 7l-1.3.75.85 1.47H1v1.5h1.7l-.85 1.48 1.3.75zm6.7-.75l1.3.75.85-1.48.85 1.48 1.3-.75-.85-1.48H15v-1.5h-1.7l.85-1.47-1.3-.75L12 8.47 11.15 7l-1.3.75.85 1.47H9v1.5h1.7l-.85 1.48zM23 9.22h-1.7l.85-1.47-1.3-.75L20 8.47 19.15 7l-1.3.75.85 1.47H17v1.5h1.7l-.85 1.48 1.3.75.85-1.48.85 1.48 1.3-.75-.85-1.48H23v-1.5z"/></svg>
-                                Đổi mật khẩu
                             </button>
                         </div>
                         <button class="logout-button" onclick="logout()">Đăng xuất</button>
@@ -368,8 +365,7 @@
     </div>
 
     <!-- ============================================================
-         HỘP THOẠI XÁC NHẬN + TOAST (dùng chung)
-         css/common.css  +  js/ui.js
+         HỘP THOẠI XÁC NHẬN + HỒ SƠ + BẰNG CHỨNG + TOAST
          ============================================================ -->
     <div id="confirmModal" class="modal">
         <div class="modal-content confirm-content">
@@ -382,16 +378,102 @@
         </div>
     </div>
 
+    <div id="profileModal" class="modal">
+        <div class="modal-content" style="width:min(960px,94vw);max-width:960px;max-height:90vh;overflow:auto;padding:0;border-radius:18px;background:rgba(248,250,252,0.88);backdrop-filter:blur(12px);position:relative;display:grid;grid-template-columns:250px 1fr">
+            <button type="button" class="close-modal" onclick="closeProfileModal()" aria-label="Đóng" style="z-index:5">×</button>
+
+            <aside style="padding:28px 20px;background:rgba(255,255,255,0.72);border-right:1px solid rgba(15,23,42,0.08);display:flex;flex-direction:column;align-items:center;gap:14px">
+                <div style="width:104px;height:104px;border-radius:50%;overflow:hidden;border:2px solid #cbd5e1;background:#e2e8f0;display:flex;align-items:center;justify-content:center">
+                    <img id="orgAvatarImg" alt="Ảnh đại diện" style="width:100%;height:100%;object-fit:cover;display:none">
+                    <svg id="orgAvatarPh" viewBox="0 0 24 24" width="52" height="52" fill="#64748b"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>
+                </div>
+                <input type="file" id="orgAvatarInput" accept="image/png,image/jpeg,image/webp" hidden>
+                <button type="button" class="link" onclick="document.getElementById('orgAvatarInput').click()" style="background:none;border:none;color:#1d4ed8;text-decoration:underline;cursor:pointer;font-size:14px">Đổi ảnh</button>
+                <div style="text-align:center">
+                    <div id="orgSideName" style="font-weight:700;font-size:17px;color:#0f172a"></div>
+                    <div id="orgSideSub" style="font-size:13px;color:#64748b;margin-top:2px"></div>
+                </div>
+                <div style="width:100%;display:flex;flex-direction:column;gap:8px;margin-top:8px">
+                    <button type="button" id="orgTabInfo" onclick="switchOrgProfileTab('info')" style="width:100%;text-align:left;padding:11px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600;background:#1e3a8a;color:#fff">Thông tin cá nhân</button>
+                    <button type="button" id="orgTabPass" onclick="switchOrgProfileTab('pass')" style="width:100%;text-align:left;padding:11px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600;background:transparent;color:#334155">Mật khẩu</button>
+                </div>
+            </aside>
+
+            <div style="padding:28px 32px">
+                <section id="orgPanelInfo">
+                    <h2 style="margin:0 0 20px;font-size:24px;color:#1e3a8a">Thông tin cá nhân</h2>
+                    <form id="orgInfoForm" style="display:grid;gap:14px">
+                        <div>
+                            <label style="display:block;font-weight:600;margin-bottom:6px">Họ và tên</label>
+                            <input id="orgFullname" type="text" required style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid #cbd5e1;background:rgba(255,255,255,0.9)">
+                        </div>
+                        <div>
+                            <label style="display:block;font-weight:600;margin-bottom:6px">Mã sinh viên</label>
+                            <input id="orgStudentId" type="text" style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid #cbd5e1;background:rgba(255,255,255,0.9)">
+                        </div>
+                        <div>
+                            <label style="display:block;font-weight:600;margin-bottom:6px">Lớp</label>
+                            <input id="orgClass" type="text" style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid #cbd5e1;background:rgba(255,255,255,0.9)">
+                        </div>
+                        <div>
+                            <label style="display:block;font-weight:600;margin-bottom:6px">Khoa</label>
+                            <input id="orgFaculty" type="text" style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid #cbd5e1;background:rgba(255,255,255,0.9)">
+                        </div>
+                        <div>
+                            <label style="display:block;font-weight:600;margin-bottom:6px">Số điện thoại</label>
+                            <input id="orgPhone" type="tel" style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid #cbd5e1;background:rgba(255,255,255,0.9)">
+                        </div>
+                        <div>
+                            <label style="display:block;font-weight:600;margin-bottom:6px">Email</label>
+                            <input id="orgEmail" type="email" disabled style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#f1f5f9;color:#64748b">
+                        </div>
+                        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+                            <button type="button" class="secondary-button" onclick="closeProfileModal()">Hủy</button>
+                            <button type="submit" class="primary-button">Lưu thay đổi</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section id="orgPanelPass" style="display:none">
+                    <h2 style="margin:0 0 20px;font-size:24px;color:#1e3a8a">Đổi mật khẩu</h2>
+                    <form id="orgPassForm" style="display:grid;gap:14px">
+                        <div>
+                            <label style="display:block;font-weight:600;margin-bottom:6px">Mật khẩu hiện tại</label>
+                            <input id="orgOldPass" type="password" required style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid #cbd5e1;background:rgba(255,255,255,0.9)">
+                        </div>
+                        <div>
+                            <label style="display:block;font-weight:600;margin-bottom:6px">Mật khẩu mới</label>
+                            <input id="orgNewPass" type="password" required style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid #cbd5e1;background:rgba(255,255,255,0.9)">
+                        </div>
+                        <div>
+                            <label style="display:block;font-weight:600;margin-bottom:6px">Xác nhận mật khẩu mới</label>
+                            <input id="orgConfirmPass" type="password" required style="width:100%;padding:11px 14px;border-radius:10px;border:1px solid #cbd5e1;background:rgba(255,255,255,0.9)">
+                        </div>
+                        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+                            <button type="button" class="secondary-button" onclick="closeProfileModal()">Hủy</button>
+                            <button type="submit" class="primary-button">Cập nhật mật khẩu</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <div id="evidenceModal" class="modal">
+        <div class="modal-content" style="max-width:520px;text-align:center">
+            <button type="button" class="close-modal" onclick="closeEvidenceModal()">×</button>
+            <h2 id="evidenceTitle" style="font-size:18px;margin-bottom:14px">Bằng chứng điểm danh</h2>
+            <img id="evidenceImg" alt="Ảnh minh chứng điểm danh" style="max-width:100%;max-height:65vh;border-radius:12px;border:1px solid #cbd5e1">
+        </div>
+    </div>
+
     <div id="toast" class="toast"></div>
 
-    <!-- Thư viện tạo mã QR (dùng cho MH 4.20) -->
+    <!-- Thư viện QR + Auth + Các module JS của Organizer (thứ tự quan trọng, main.js nạp cuối) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
-    <!-- JS: thứ tự nạp quan trọng.
-         data -> core -> ui -> header -> các màn hình -> main (luôn cuối cùng) -->
-    <!-- <script src="api.js"></script> -->
-   <script src="../../js/pages/organizer/data.js"></script>
+    <script src="../../js/pages/auth/auth-core.js"></script>
     <script src="../../js/pages/organizer/core.js"></script>
+    <script src="../../js/pages/organizer/data.js"></script>
     <script src="../../js/pages/organizer/ui.js"></script>
     <script src="../../js/pages/organizer/header.js"></script>
     <script src="../../js/pages/organizer/mh-4-21-events.js"></script>
@@ -400,5 +482,421 @@
     <script src="../../js/pages/organizer/mh-4-22-statistics.js"></script>
     <script src="../../js/pages/organizer/main.js"></script>
 
+    <!-- Kết nối API thật với Backend (/api/v1/organizer/** và /api/v1/auth/me) -->
+    <script>
+        // ---------- Cấu hình & chặn người chưa đăng nhập ----------
+        const ORG_API_BASE = (window.SEMS_AUTH_CONFIG && window.SEMS_AUTH_CONFIG.apiBase)
+            || ("http://" + (location.hostname || "localhost") + ":8080/api/v1");
+        const ORG_LOGIN_URL = "../auth/login.html";
+        const ORG_LOGOUT_URL = "../auth/home.html";
+
+        if (!(window.SEMSAuth && SEMSAuth.currentUser())) {
+            location.replace(ORG_LOGIN_URL);
+        }
+
+        // ---------- Token: auth-core lưu JSON { accessToken, refreshToken, exp } ở khóa "sems_tokens" ----------
+        function readOrgTokens() {
+            for (const store of [sessionStorage, localStorage]) {
+                try {
+                    const t = JSON.parse(store.getItem("sems_tokens"));
+                    if (t && t.accessToken) return { store, tokens: t };
+                } catch (e) { /* bỏ qua */ }
+            }
+            return null;
+        }
+
+        function getOrgToken() {
+            const cur = readOrgTokens();
+            return cur ? cur.tokens.accessToken : "";
+        }
+
+        async function refreshOrgToken() {
+            const cur = readOrgTokens();
+            if (!cur || !cur.tokens.refreshToken) return false;
+            try {
+                const res = await fetch(ORG_API_BASE + "/auth/refresh", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ refreshToken: cur.tokens.refreshToken })
+                });
+                const json = await res.json().catch(() => ({}));
+                const r = json.result;
+                if (res.ok && r && r.accessToken) {
+                    cur.store.setItem("sems_tokens", JSON.stringify({
+                        accessToken: r.accessToken,
+                        refreshToken: r.refreshToken || cur.tokens.refreshToken,
+                        exp: Date.now() + (r.expiresIn || 0) * 1000
+                    }));
+                    return true;
+                }
+            } catch (e) { /* bỏ qua */ }
+            return false;
+        }
+
+        // Gọi API có token; hết hạn thì tự làm mới 1 lần. Backend trả { code, message, result }.
+        async function orgFetch(path, options = {}, retried = false) {
+            const token = getOrgToken();
+            if (!token) throw new Error("Chưa đăng nhập hoặc phiên đã hết hạn.");
+
+            const headers = Object.assign({ "Authorization": "Bearer " + token }, options.headers || {});
+            if (options.body !== undefined) headers["Content-Type"] = "application/json";
+
+            let res;
+            try {
+                res = await fetch(ORG_API_BASE + path, Object.assign({}, options, { headers }));
+            } catch (e) {
+                throw new Error("Không kết nối được máy chủ. Hãy kiểm tra backend đã chạy chưa.");
+            }
+
+            if (res.status === 401 && !retried && await refreshOrgToken()) {
+                return orgFetch(path, options, true);
+            }
+
+            const json = await res.json().catch(() => ({}));
+
+            if (res.status === 401) {
+                showToast("Phiên đăng nhập đã hết hạn. Đang chuyển về trang đăng nhập...");
+                setTimeout(() => SEMSAuth.logout(ORG_LOGIN_URL), 1500);
+                throw new Error("Phiên đăng nhập đã hết hạn.");
+            }
+            if (res.status === 403) {
+                throw new Error("Tài khoản này không có quyền Organizer.");
+            }
+            if (!res.ok) {
+                throw new Error(json.message || ("Lỗi máy chủ (" + res.status + ")"));
+            }
+            return json;   // dữ liệu nằm ở json.result
+        }
+
+        // ---------- Định dạng ngày giờ ----------
+        function formatOrgDate(isoStr) {
+            if (!isoStr) return "";
+            const d = new Date(isoStr);
+            return Number.isNaN(d.getTime()) ? isoStr : d.toLocaleDateString("vi-VN");
+        }
+
+        function formatOrgTime(isoStr) {
+            if (!isoStr) return "";
+            const d = new Date(isoStr);
+            return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+        }
+
+        // ---------- Trạng thái "đã nộp kết quả" (backend chưa có API nên tạm lưu ở trình duyệt) ----------
+        const SUBMITTED_KEY = "org_submitted_events";
+        const submittedIds = new Set(
+            (() => { try { return JSON.parse(localStorage.getItem(SUBMITTED_KEY) || "[]"); } catch (e) { return []; } })()
+        );
+
+        function saveSubmittedIds() {
+            try { localStorage.setItem(SUBMITTED_KEY, JSON.stringify([...submittedIds])); } catch (e) { /* bỏ qua */ }
+        }
+
+        // ---------- Thông báo: tạo từ chính danh sách sự kiện thật ----------
+        const READ_NOTIF_KEY = "org_read_notifications";
+        const readNotifKeys = new Set(
+            (() => { try { return JSON.parse(localStorage.getItem(READ_NOTIF_KEY) || "[]"); } catch (e) { return []; } })()
+        );
+
+        function persistReadNotifications() {
+            notifications.forEach(n => { if (n.read && n.key) readNotifKeys.add(n.key); });
+            try { localStorage.setItem(READ_NOTIF_KEY, JSON.stringify([...readNotifKeys])); } catch (e) { /* bỏ qua */ }
+        }
+
+        function rebuildNotifications() {
+            const list = [];
+            events.forEach(ev => {
+                if (ev.status === "ongoing") {
+                    list.push({
+                        key: "ongoing:" + ev.id,
+                        text: `Sự kiện “${ev.name}” đang diễn ra. Mã QR điểm danh đã sẵn sàng.`,
+                        time: `${ev.date} ${ev.start}`, eventId: ev.id
+                    });
+                } else if (ev.status === "ended" && !ev.submitted) {
+                    list.push({
+                        key: "ended:" + ev.id,
+                        text: `Sự kiện “${ev.name}” đã kết thúc. Hãy hoàn tất điểm danh và nộp kết quả.`,
+                        time: `${ev.date} ${ev.end}`, eventId: ev.id
+                    });
+                } else if (ev.status === "upcoming") {
+                    list.push({
+                        key: "upcoming:" + ev.id,
+                        text: `Sự kiện “${ev.name}” sắp diễn ra vào ${ev.date} lúc ${ev.start}.`,
+                        time: `${ev.date} ${ev.start}`, eventId: ev.id
+                    });
+                }
+            });
+            list.forEach(n => { n.read = readNotifKeys.has(n.key); });
+            notifications.splice(0, notifications.length, ...list);
+            renderNotifications();
+        }
+
+        const _origOpenNotification = window.openNotification;
+        window.openNotification = function (index) {
+            _origOpenNotification(index);
+            persistReadNotifications();
+        };
+
+        const _origMarkAllRead = window.markAllNotificationsRead;
+        window.markAllNotificationsRead = function () {
+            _origMarkAllRead();
+            persistReadNotifications();
+        };
+
+        // ---------- Tải danh sách sự kiện được phân công ----------
+        let orgEventsLoading = false;
+
+        async function loadOrganizerEventsFromApi(silent = false) {
+            if (orgEventsLoading) return;
+            orgEventsLoading = true;
+            try {
+                const res = await orgFetch("/organizer/events");
+                const list = Array.isArray(res.result) ? res.result : [];
+
+                const mapped = list.map(ev => {
+                    const registered = ev.registered || 0;
+                    const item = {
+                        id: ev.id,
+                        name: ev.title,
+                        coverText: ev.coverText || (ev.title || "").toUpperCase(),
+                        image: ev.image || "",
+                        status: ev.timeStatus || "upcoming",
+                        date: formatOrgDate(ev.start),
+                        start: formatOrgTime(ev.start),
+                        end: formatOrgTime(ev.end),
+                        location: ev.location || "Chưa cập nhật",
+                        organizer: ev.unit || ev.organizerName || "",
+                        registered: registered,
+                        maximum: ev.capacity > 0 ? ev.capacity : Math.max(registered, 1),
+                        description: ev.description || ""
+                    };
+                    // "submitted" đọc/ghi qua danh sách lưu ở trình duyệt
+                    Object.defineProperty(item, "submitted", {
+                        enumerable: true,
+                        get() { return submittedIds.has(item.id); },
+                        set(v) { v ? submittedIds.add(item.id) : submittedIds.delete(item.id); saveSubmittedIds(); }
+                    });
+                    return item;
+                });
+
+                events.splice(0, events.length, ...mapped);
+
+                // Giữ trang chi tiết đang mở khớp với dữ liệu mới
+                if (currentEvent) {
+                    const fresh = events.find(e => String(e.id) === String(currentEvent.id));
+                    if (fresh) currentEvent = fresh;
+                }
+
+                rebuildNotifications();
+                window.dispatchEvent(new Event("organizer:events-loaded"));
+            } catch (err) {
+                console.error("Lỗi tải sự kiện:", err);
+                if (!silent) showToast("Không tải được sự kiện: " + err.message);
+            } finally {
+                orgEventsLoading = false;
+            }
+        }
+
+        // ---------- Tải danh sách đăng ký / điểm danh của 1 sự kiện ----------
+        async function loadEventRegistrationsFromApi(eventId) {
+            if (!eventId) return;
+            try {
+                const res = await orgFetch(`/organizer/events/${eventId}/registrations`);
+                const list = Array.isArray(res.result) ? res.result : [];
+                const ev = events.find(e => String(e.id) === String(eventId));
+                const locked = !!(ev && ev.submitted);
+                const validStatus = ["present", "late", "absent", "none"];
+
+                students.splice(0, students.length, ...list.map(item => ({
+                    registrationId: item.registrationId,
+                    id: item.id,
+                    name: item.name,
+                    className: item.className || "",
+                    faculty: item.faculty || "",
+                    email: item.email || ""
+                })));
+
+                attendanceStore[eventId] = list.map(item => {
+                    let status = validStatus.includes(item.attendanceStatus) ? item.attendanceStatus : "none";
+                    if (locked && status === "none") status = "absent";
+                    return {
+                        registrationId: item.registrationId,
+                        studentId: item.id,
+                        status: status,
+                        method: item.attendanceMethod || null,
+                        evidenceUrl: item.evidenceUrl || ""
+                    };
+                });
+            } catch (err) {
+                console.error("Lỗi tải danh sách đăng ký:", err);
+                students.splice(0, students.length);
+                attendanceStore[eventId] = [];
+                showToast("Không tải được danh sách đăng ký: " + err.message);
+            }
+        }
+
+        const _origShowRegistrationPage = window.showRegistrationPage;
+        window.showRegistrationPage = async function (from) {
+            if (currentEvent) await loadEventRegistrationsFromApi(currentEvent.id);
+            _origShowRegistrationPage(from);
+        };
+
+        const _origOpenStatistics = window.openStatistics;
+        window.openStatistics = async function () {
+            if (currentEvent) await loadEventRegistrationsFromApi(currentEvent.id);
+            _origOpenStatistics();
+        };
+
+        // Đổi trạng thái điểm danh tại chỗ -> lưu lên server
+        const _origChangeAttendanceStatus = window.changeAttendanceStatus;
+        window.changeAttendanceStatus = async function (studentId, value) {
+            if (!currentEvent || currentEvent.submitted) return;
+
+            const rec = (attendanceStore[currentEvent.id] || []).find(r => r.studentId === studentId);
+            _origChangeAttendanceStatus(studentId, value);
+            if (!rec || !rec.registrationId) return;
+
+            try {
+                await orgFetch(`/organizer/events/${currentEvent.id}/attendance/${rec.registrationId}`, {
+                    method: "PUT",
+                    body: JSON.stringify({ status: value })
+                });
+            } catch (err) {
+                showToast("Lỗi lưu điểm danh: " + err.message);
+                await loadEventRegistrationsFromApi(currentEvent.id);
+                renderAttendance();
+            }
+        };
+
+        // ---------- Đăng xuất thật ----------
+        window.logout = function () {
+            closeMenus();
+            openConfirm("Đăng xuất", "Bạn có chắc chắn muốn đăng xuất khỏi hệ thống?", "Đăng xuất", () => {
+                currentEvent = null;
+                SEMSAuth.logout(ORG_LOGOUT_URL);
+            });
+        };
+
+        // ---------- Hồ sơ Organizer ----------
+        let currentOrgUser = null;
+
+        async function loadOrganizerProfile() {
+            try {
+                const res = await orgFetch("/auth/me");
+                currentOrgUser = res.result || null;
+                if (currentOrgUser && currentOrgUser.fullName) {
+                    document.getElementById("accountName").textContent = currentOrgUser.fullName;
+                }
+            } catch (err) {
+                console.error("Lỗi tải hồ sơ:", err);
+            }
+        }
+
+        function openProfileModal() {
+            closeMenus();
+            switchOrgProfileTab("info");
+            if (currentOrgUser) {
+                document.getElementById("orgSideName").textContent = currentOrgUser.fullName || "";
+                document.getElementById("orgSideSub").textContent = currentOrgUser.email || "Organizer";
+                document.getElementById("orgFullname").value = currentOrgUser.fullName || "";
+                document.getElementById("orgStudentId").value = currentOrgUser.studentCode || "";
+                document.getElementById("orgClass").value = currentOrgUser.className || "";
+                document.getElementById("orgFaculty").value = currentOrgUser.facultyName || "";
+                document.getElementById("orgPhone").value = currentOrgUser.phone || "";
+                document.getElementById("orgEmail").value = currentOrgUser.email || "";
+            }
+            document.getElementById("profileModal").classList.add("show");
+        }
+
+        function closeProfileModal() {
+            document.getElementById("profileModal").classList.remove("show");
+        }
+
+        function switchOrgProfileTab(tab) {
+            const isInfo = tab === "info";
+            document.getElementById("orgPanelInfo").style.display = isInfo ? "block" : "none";
+            document.getElementById("orgPanelPass").style.display = isInfo ? "none" : "block";
+            document.getElementById("orgTabInfo").style.background = isInfo ? "#1e3a8a" : "transparent";
+            document.getElementById("orgTabInfo").style.color = isInfo ? "#fff" : "#334155";
+            document.getElementById("orgTabPass").style.background = isInfo ? "transparent" : "#1e3a8a";
+            document.getElementById("orgTabPass").style.color = isInfo ? "#334155" : "#fff";
+        }
+
+        document.getElementById("profileModal").addEventListener("click", function (e) {
+            if (e.target === this) closeProfileModal();
+        });
+
+        document.getElementById("orgAvatarInput").addEventListener("change", function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = document.getElementById("orgAvatarImg");
+                img.src = reader.result;
+                img.style.display = "block";
+                document.getElementById("orgAvatarPh").style.display = "none";
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById("orgInfoForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const payload = {
+                fullName: document.getElementById("orgFullname").value.trim(),
+                studentCode: document.getElementById("orgStudentId").value.trim(),
+                className: document.getElementById("orgClass").value.trim(),
+                facultyName: document.getElementById("orgFaculty").value.trim(),
+                phone: document.getElementById("orgPhone").value.trim()
+            };
+            try {
+                const res = await orgFetch("/auth/me", { method: "PATCH", body: JSON.stringify(payload) });
+                currentOrgUser = res.result || currentOrgUser;
+                document.getElementById("accountName").textContent = payload.fullName;
+                document.getElementById("orgSideName").textContent = payload.fullName;
+                showToast("Đã cập nhật thông tin cá nhân.");
+                closeProfileModal();
+            } catch (err) {
+                showToast(err.message);
+            }
+        });
+
+        document.getElementById("orgPassForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const currentPassword = document.getElementById("orgOldPass").value;
+            const newPassword = document.getElementById("orgNewPass").value;
+            const confirmPassword = document.getElementById("orgConfirmPass").value;
+
+            if (newPassword !== confirmPassword) {
+                showToast("Mật khẩu xác nhận không khớp.");
+                return;
+            }
+            if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+                showToast("Mật khẩu mới cần từ 8 ký tự và gồm cả chữ lẫn số.");
+                return;
+            }
+            try {
+                await orgFetch("/auth/me/password", {
+                    method: "PATCH",
+                    body: JSON.stringify({ currentPassword, newPassword })
+                });
+                e.target.reset();
+                showToast("Đổi mật khẩu thành công.");
+                closeProfileModal();
+            } catch (err) {
+                showToast(err.message);
+            }
+        });
+
+        // ---------- Khởi chạy ----------
+        document.addEventListener("DOMContentLoaded", () => {
+            loadOrganizerProfile();
+            loadOrganizerEventsFromApi();
+
+            // Tự cập nhật để thấy sự kiện admin vừa tạo/đổi (mỗi 30 giây và khi quay lại tab)
+            setInterval(() => { if (!document.hidden) loadOrganizerEventsFromApi(true); }, 30000);
+            document.addEventListener("visibilitychange", () => {
+                if (!document.hidden) loadOrganizerEventsFromApi(true);
+            });
+        });
+    </script>
 </body>
 </html>

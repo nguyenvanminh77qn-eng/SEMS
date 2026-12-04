@@ -36,6 +36,18 @@
 
 .ev-thumb svg { opacity: 0.95; }
 
+.ev-thumb {
+  overflow: hidden;
+}
+
+.ev-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
 @media (max-width: 980px) {
   .layout { grid-template-columns: 1fr; }
   .filters { position: static; }

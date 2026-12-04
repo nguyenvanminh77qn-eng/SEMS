@@ -1,16 +1,17 @@
 package com.sems.controller.adminController;
 
+import java.sql.Timestamp;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,23 +38,67 @@ public class AdminEventController {
         this.jdbc = jdbc;
     }
 
+    public record OrganizerOption(Integer id, String fullName, String email) {}
+
+    public record AdminEventItem(
+            Integer id,
+            String name,
+            String description,
+            String location,
+            String organizerUnit,
+            Integer organizerId,
+            String organizerName,
+            String eventStart,
+            String eventEnd,
+            Integer capacity,
+            String coverData,
+            String status,
+            String statusReason,
+            Integer registered,
+            Integer attendance,
+            Integer absent
+    ) {}
+
     @GetMapping
-    public ApiResponse<List<Map<String, Object>>> listEvents() {
+    public ApiResponse<List<AdminEventItem>> listEvents() {
         return ApiResponse.ok(eventRows(null));
+    }
+
+    @GetMapping("/organizers")
+    public ApiResponse<List<OrganizerOption>> listActiveOrganizers() {
+        List<OrganizerOption> rows = jdbc.query("""
+                SELECT u.id,
+                       COALESCE(NULLIF(TRIM(u.full_name), ''), u.email) AS full_name,
+                       u.email
+                FROM users u
+                JOIN user_roles ur ON ur.user_id = u.id
+                JOIN roles r ON r.id = ur.role_id
+                WHERE r.name = 'ORGANIZER' AND u.status = 'ACTIVE'
+                ORDER BY full_name ASC
+                """, (rs, rowNum) -> new OrganizerOption(
+                rs.getInt("id"),
+                rs.getString("full_name"),
+                rs.getString("email")
+        ));
+        return ApiResponse.ok(rows);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public ApiResponse<Map<String, Object>> createEvent(@AuthenticationPrincipal AuthenticatedUser current,
-                                                        @Valid @RequestBody SaveAdminEventRequest request) {
+    public ApiResponse<AdminEventItem> createEvent(@AuthenticationPrincipal AuthenticatedUser current,
+                                                   @Valid @RequestBody SaveAdminEventRequest request) {
         validateRequest(request, null);
+        String cleanName = request.name().trim();
+        String coverText = cleanName.length() > 100
+                ? cleanName.substring(0, 100).toUpperCase()
+                : cleanName.toUpperCase();
         jdbc.update("""
                 INSERT INTO events
-                    (name, description, location, organizer_unit, organizer_id, start_time, end_time,
+                    (name, cover_text, description, location, organizer_unit, organizer_id, start_time, end_time,
                      max_participants, cover_data, status, created_by)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PUBLISHED', ?)
-                """, request.name().trim(), request.description().trim(), request.location().trim(),
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PUBLISHED', ?)
+                """, cleanName, coverText, request.description().trim(), request.location().trim(),
                 request.organizerUnit().trim(), request.organizerId(), request.startTime(), request.endTime(),
                 request.maxParticipants(), request.coverData(), current.id());
         Integer id = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Integer.class);
@@ -62,15 +107,19 @@ public class AdminEventController {
 
     @PutMapping("/{id}")
     @Transactional
-    public ApiResponse<Map<String, Object>> updateEvent(@PathVariable Integer id,
-                                                        @Valid @RequestBody SaveAdminEventRequest request) {
+    public ApiResponse<AdminEventItem> updateEvent(@PathVariable Integer id,
+                                                   @Valid @RequestBody SaveAdminEventRequest request) {
         validateRequest(request, id);
+        String cleanName = request.name().trim();
+        String coverText = cleanName.length() > 100
+                ? cleanName.substring(0, 100).toUpperCase()
+                : cleanName.toUpperCase();
         int updated = jdbc.update("""
                 UPDATE events
-                SET name = ?, description = ?, location = ?, organizer_unit = ?, organizer_id = ?,
+                SET name = ?, cover_text = ?, description = ?, location = ?, organizer_unit = ?, organizer_id = ?,
                     start_time = ?, end_time = ?, max_participants = ?, cover_data = ?
                 WHERE id = ? AND status = 'LOCKED'
-                """, request.name().trim(), request.description().trim(), request.location().trim(),
+                """, cleanName, coverText, request.description().trim(), request.location().trim(),
                 request.organizerUnit().trim(), request.organizerId(), request.startTime(), request.endTime(),
                 request.maxParticipants(), request.coverData(), id);
         if (updated == 0) {
@@ -82,8 +131,8 @@ public class AdminEventController {
 
     @PatchMapping("/{id}/status")
     @Transactional
-    public ApiResponse<Map<String, Object>> updateStatus(@PathVariable Integer id,
-                                                         @Valid @RequestBody UpdateAdminEventStatusRequest request) {
+    public ApiResponse<AdminEventItem> updateStatus(@PathVariable Integer id,
+                                                    @Valid @RequestBody UpdateAdminEventStatusRequest request) {
         if (!existsEvent(id)) throw new ResourceNotFoundException("Không tìm thấy sự kiện");
         String currentStatus = jdbc.queryForObject("SELECT status FROM events WHERE id = ?", String.class, id);
         if (currentStatus.equals("DELETED")) throw new ResourceNotFoundException("Không tìm thấy sự kiện");
@@ -167,13 +216,13 @@ public class AdminEventController {
         return jdbc.queryForObject("SELECT COUNT(*) FROM events WHERE id = ?", Integer.class, id) > 0;
     }
 
-    private Map<String, Object> eventById(Integer id) {
-        List<Map<String, Object>> rows = eventRows(id);
+    private AdminEventItem eventById(Integer id) {
+        List<AdminEventItem> rows = eventRows(id);
         if (rows.isEmpty()) throw new ResourceNotFoundException("Không tìm thấy sự kiện");
         return rows.get(0);
     }
 
-    private List<Map<String, Object>> eventRows(Integer id) {
+    private List<AdminEventItem> eventRows(Integer id) {
         String sql = """
                 SELECT e.id, e.name, e.description, e.location, e.organizer_unit AS organizerUnit,
                        e.organizer_id AS organizerId, organizer.full_name AS organizerName,
@@ -193,6 +242,28 @@ public class AdminEventController {
                          e.max_participants, e.cover_data, e.status, e.status_reason
                 ORDER BY e.start_time DESC
                 """;
-        return id == null ? jdbc.queryForList(sql) : jdbc.queryForList(sql, id);
+        RowMapper<AdminEventItem> mapper = (rs, rowNum) -> {
+            Timestamp start = rs.getTimestamp("eventStart");
+            Timestamp end = rs.getTimestamp("eventEnd");
+            return new AdminEventItem(
+                    rs.getInt("id"),
+                    rs.getString("name"),
+                    rs.getString("description"),
+                    rs.getString("location"),
+                    rs.getString("organizerUnit"),
+                    rs.getInt("organizerId"),
+                    rs.getString("organizerName"),
+                    start != null ? start.toLocalDateTime().toString() : null,
+                    end != null ? end.toLocalDateTime().toString() : null,
+                    (Integer) rs.getObject("capacity"),
+                    rs.getString("coverData"),
+                    rs.getString("status"),
+                    rs.getString("statusReason"),
+                    rs.getInt("registered"),
+                    rs.getInt("attendance"),
+                    rs.getInt("absent")
+            );
+        };
+        return id == null ? jdbc.query(sql, mapper) : jdbc.query(sql, mapper, id);
     }
 }

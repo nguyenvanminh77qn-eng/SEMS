@@ -1,6 +1,10 @@
 /* Chi tiết tin tức */
-(function () {
+(async function () {
   const Q = window.QN, N = window.QNNews, esc = Q.esc;
+
+  // Chờ tin tức từ Backend tải xong
+  await N.ready;
+
   const page = document.getElementById("page");
   const id = new URLSearchParams(location.search).get("id");
   const n = N.byId(id);

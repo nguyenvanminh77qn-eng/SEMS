@@ -11,8 +11,7 @@
 
   const params = new URLSearchParams(location.search);
   const state = { cat: N.CATS.indexOf(params.get("cat")) > -1 ? params.get("cat") : "", q: "", page: 1 };
-  const articles = N.all();
-
+ let articles = [];
   function filtered() {
     const q = state.q ? Q.norm(state.q) : "";
     return articles.filter((n) => {
@@ -93,6 +92,11 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
+N.ready.then(() => {
+  // Lấy danh sách SAU KHI API tải xong
+  articles = N.all();
+
   renderCats();
   render();
+});
 })();
