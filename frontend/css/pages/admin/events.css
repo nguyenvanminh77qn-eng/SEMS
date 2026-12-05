@@ -220,3 +220,31 @@
     animation: none;
   }
 }
+/* ===== Bố cục form tạo / chỉnh sửa sự kiện ===== */
+#modalEvent .modal-content:has(#eventForm) { max-width: 720px !important; width: calc(100% - 32px); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; padding: 0; border-radius: 12px; }
+#modalEvent .modal-content:has(#eventForm) .modal-header { flex: none; padding: 20px 28px; margin: 0; border-bottom: 1px solid #e5e7eb; }
+#modalEvent .modal-content:has(#eventForm) .modal-body { overflow-y: auto; min-height: 0; max-height: none; padding: 20px 28px 24px; }
+
+#eventForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+#eventForm > * { grid-column: 1 / -1; margin: 0; }
+#eventForm > .form-group:has(#eventLocation) { grid-column: 1; }
+#eventForm > .form-group:has(#eventUnit) { grid-column: 2; }
+#eventForm .form-group { margin: 0; }
+#eventForm .form-label { display: block; margin-bottom: 8px; font-weight: 600; }
+#eventForm .form-control { width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+#eventForm textarea.form-control { min-height: 90px; resize: vertical; }
+
+#eventForm .ev-upload { display: flex; align-items: center; justify-content: center; min-height: 110px; border: 2px dashed #cbd5e1; border-radius: 10px; background: #f9fafb; color: #6b7280; cursor: pointer; overflow: hidden; }
+#eventForm .ev-upload input { display: none; }
+#eventForm .ev-upload img { display: block; max-width: 100%; max-height: 220px; object-fit: cover; }
+
+#eventForm .ev-form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+#eventForm .ev-form-grid:has(#eventCapacity) { grid-template-columns: minmax(0, 1fr); }
+#eventForm > .form-group:has(#eventOrganizer) { order: 1; }
+#eventForm > .ev-modal-actions { order: 2; display: flex; justify-content: flex-end; gap: 12px; padding-top: 20px; margin-top: 8px; border-top: 1px solid #e5e7eb; }
+
+@media (max-width: 600px) {
+  #eventForm > .form-group:has(#eventLocation),
+  #eventForm > .form-group:has(#eventUnit) { grid-column: 1 / -1; }
+  #eventForm .ev-form-grid { grid-template-columns: minmax(0, 1fr); }
+}

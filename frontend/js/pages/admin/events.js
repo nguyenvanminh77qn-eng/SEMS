@@ -50,6 +50,11 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  function statusBadge(event) {
+    const status = statusOf(event);
+    return `<span class="ev-status ${SEMSEvents.statusClass(status)}">${status}</span>`;
+  }
+
   function render() {
     const query = qs('#eventSearch').value.trim().toLocaleLowerCase('vi');
     const visible = events.filter(event => {
@@ -58,35 +63,21 @@ document.addEventListener('DOMContentLoaded', () => {
       return matchesQuery && (activeFilter === 'all' || statusOf(event) === activeFilter);
     });
 
-    grid.innerHTML = visible.map(event => {
+        grid.innerHTML = visible.map(event => {
       const image = event.coverData || FALLBACK_IMAGE;
-      const status = statusOf(event);
-      const statusClass = ({ 'Đang diễn ra': 'live', 'Sắp diễn ra': 'soon', 'Đã khóa': 'lock', 'Đã hủy': 'cancel' })[status] || 'done';
-      const lockAction = event.status === 'LOCKED'
-        ? (!hasEnded(event) ? `<button type="button" class="btn btn-outline" data-event-action="unlock" data-id="${event.id}">${icon('unlock')}Mở khóa</button>` : '')
-        : (!hasEnded(event) ? `<button type="button" class="btn btn-outline" data-event-action="lock" data-id="${event.id}">${icon('lock')}Khóa</button>` : '');
+      const isOff = event.status === 'LOCKED' || event.status === 'CANCELLED';
       return `
-        <article class="card ev-card">
-          <img class="ev-img ev-card-img" src="${esc(image)}" alt="" ${IMG_ONERROR}>
+        <article class="ev-card ${isOff ? 'is-off' : ''}" data-event-action="view" data-id="${event.id}" tabindex="0" role="button" aria-label="Quản lý sự kiện ${esc(event.title)}">
+          <img class="ev-img ev-card-img" src="${esc(image)}" alt="" loading="lazy" ${IMG_ONERROR}>
           <div class="ev-card-body">
-            <div class="ev-card-top">
-              <span class="ev-status ${statusClass}">${status}</span>
-            </div>
+            <div class="ev-card-top">${statusBadge(event)}</div>
             <h3>${esc(event.title)}</h3>
-            <p class="ev-card-desc">${esc(event.description || '')}</p>
-            <div class="ev-info-list">
-              <div class="ev-info-row">${icon('clock')}<span>${esc(fmt(event.startTime))} – ${esc(fmt(event.endTime))}</span></div>
-              <div class="ev-info-row">${icon('place')}<span>${esc(event.location || '')}</span></div>
-              <div class="ev-info-row">${icon('unit')}<span>${esc(event.unit || '')}</span></div>
-              <div class="ev-info-row">${icon('group')}<span>Đã đăng ký <b>${event.registered}</b> / ${event.capacity || '—'} người</span></div>
-            </div>
-            <div class="ev-card-actions">
-              <button type="button" class="btn btn-outline" data-event-action="view" data-id="${event.id}">${icon('view')}Chi tiết</button>
-              ${event.status === 'LOCKED' && !hasEnded(event) ? `<button type="button" class="btn btn-outline" data-event-action="edit" data-id="${event.id}">${icon('edit')}Sửa</button>` : ''}
-              ${event.status !== 'CANCELLED' ? lockAction : ''}
-              ${event.status !== 'CANCELLED' && !hasEnded(event) ? `<button type="button" class="btn btn-outline" data-event-action="cancel" data-id="${event.id}">${icon('block')}Hủy sự kiện</button>` : ''}
-              ${canDelete(event) ? `<button type="button" class="btn btn-danger" data-event-action="delete" data-id="${event.id}">${icon('delete')}Xóa</button>` : ''}
-            </div>
+            ${SEMSEvents.infoRows({
+              ...event,
+              start: event.startTime,
+              end: event.endTime,
+              capacity: event.capacity || '—'
+            })}
           </div>
         </article>`;
     }).join('') || '<div class="ev-empty">Không có sự kiện phù hợp trong database.</div>';
@@ -249,28 +240,71 @@ document.addEventListener('DOMContentLoaded', () => {
     const event = eventById(id);
     if (!event) return;
     const image = event.coverData || FALLBACK_IMAGE;
-    const status = statusOf(event);
+    const ended = hasEnded(event);
+    const locked = event.status === 'LOCKED';
+    const cancelled = event.status === 'CANCELLED';
+    const reason = esc(event.statusReason || 'Không có');
+
+    const button = (action, style, iconName, label) =>
+      `<button type="button" class="btn ${style}" data-event-action="${action}" data-id="${event.id}">${icon(iconName)}${label}</button>`;
+
     showModal(modalId, `
-      ${modalHeader('Chi tiết sự kiện')}
+      ${modalHeader('Chi tiết và quản lý')}
       <div class="modal-body ev-modal-body">
-        <img class="ev-img ev-detail-cover" src="${esc(image)}" alt="" ${IMG_ONERROR}>
-        <span class="ev-status">${status}</span>
-        <h2 class="ev-detail-title">${esc(event.title)}</h2>
-        <p class="ev-detail-desc">${esc(event.description || '')}</p>
-        <div class="ev-info-list">
-          <div class="ev-info-row">${icon('clock')}<span>${esc(fmt(event.startTime))} – ${esc(fmt(event.endTime))}</span></div>
-          <div class="ev-info-row">${icon('place')}<span>${esc(event.location || '')}</span></div>
-          <div class="ev-info-row">${icon('unit')}<span>${esc(event.unit || '')}</span></div>
-          <div class="ev-info-row">${icon('group')}<span>${event.registered} / ${event.capacity || '—'} sinh viên đăng ký</span></div>
-          <div class="ev-info-row">${icon('info')}<span>Điểm rèn luyện: <b>+${event.trainingPoints ?? 0} điểm</b></span></div>
-          <div class="ev-info-row"><span>Người phụ trách: ${esc(event.organizerName)}</span></div>
-          ${event.statusReason ? `<div class="ev-info-row"><span>Lý do: ${esc(event.statusReason)}</span></div>` : ''}
+        ${cancelled ? `<div class="ev-banner danger">${icon('block')}<div><b>Sự kiện đã bị hủy.</b><br>Lý do: ${reason}</div></div>` : ''}
+        ${locked ? `<div class="ev-banner warn">${icon('lock')}<div><b>Sự kiện đang bị khóa.</b><br>Lý do: ${reason}</div></div>` : ''}
+
+        <div class="ev-detail-stack">
+          <img class="ev-img ev-detail-cover" src="${esc(image)}" alt="" ${IMG_ONERROR}>
+
+          <div class="ev-detail-intro">
+            <div class="ev-detail-head">
+              <h2 class="ev-detail-title">${esc(event.title)}</h2>
+              ${statusBadge(event)}
+            </div>
+            <p class="ev-detail-desc">${esc(event.description || '')}</p>
+          </div>
+
+          <div class="ev-detail-grid">
+            <div class="ev-detail-item">
+              <small>Thời gian</small>
+              <span>${esc(fmt(event.startTime))}</span>
+              <span class="ev-detail-subline">${esc(fmt(event.endTime))}</span>
+            </div>
+            <div class="ev-detail-item">
+              <small>Địa điểm tổ chức</small>
+              <span>${esc(event.location || '')}</span>
+            </div>
+            <div class="ev-detail-item">
+              <small>Đã đăng ký / Tối đa</small>
+              <span><b>${event.registered}</b> / ${event.capacity || '—'} người</span>
+              ${SEMSEvents.progressBar(event)}
+            </div>
+            <div class="ev-detail-item">
+              <small>Đơn vị tổ chức</small>
+              <span>${esc(event.unit || '')}</span>
+            </div>
+            <div class="ev-detail-item">
+              <small>Điểm rèn luyện</small>
+              <span>+${event.trainingPoints ?? 0} điểm</span>
+            </div>
+            <div class="ev-detail-item">
+              <small>Người quản lý sự kiện</small>
+              <span>${esc(event.organizerName || 'Chưa phân công')}</span>
+            </div>
+          </div>
         </div>
-        <div class="ev-modal-actions">
-          ${event.status === 'LOCKED' && !hasEnded(event) ? `<button type="button" class="btn btn-outline" data-event-action="edit" data-id="${event.id}">${icon('edit')}Sửa sự kiện</button>` : ''}
-          <button type="button" class="btn btn-outline" data-close>Đóng</button>
+
+        <div class="ev-modal-actions left">
+          ${locked && !ended ? button('edit', 'btn-primary', 'edit', 'Chỉnh sửa') : ''}
+          ${!cancelled && !ended ? (locked
+            ? button('unlock', 'btn-outline', 'unlock', 'Mở khóa')
+            : button('lock', 'btn-warning', 'lock', 'Khóa sự kiện')) : ''}
+          ${!cancelled && !ended ? button('cancel', 'btn-outline', 'block', 'Hủy sự kiện') : ''}
+          ${canDelete(event) ? button('delete', 'btn-danger', 'delete', 'Xóa sự kiện') : ''}
         </div>
-      </div>`);
+        ${!locked && !cancelled && !ended ? `<p class="ev-hint">${icon('info')} Hãy khóa sự kiện trước để hiện nút Chỉnh sửa.</p>` : ''}
+      </div>`, 760);
   }
 
   function showAction(id, action) {
@@ -331,16 +365,29 @@ document.addEventListener('DOMContentLoaded', () => {
     slideTabs(qs('#eventFilters'));
     render();
   });
-  grid.addEventListener('click', event => {
+    function handleEventAction(event) {
     const button = event.target.closest('[data-event-action]');
     if (!button) return;
     const { eventAction, id } = button.dataset;
     if (eventAction === 'view') showDetails(id);
     else if (eventAction === 'edit') showForm(Number(id));
     else showAction(Number(id), eventAction);
+  }
+
+  grid.addEventListener('click', handleEventAction);
+  qs('#' + modalId).addEventListener('click', handleEventAction);
+
+  grid.addEventListener('keydown', event => {
+    if (!event.target.classList.contains('ev-card')) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    showDetails(event.target.dataset.id);
   });
 
   hydrateIcons();
   slideTabs(qs('#eventFilters'));
-  Promise.all([loadOrganizers(), loadEvents()]);
+  Promise.all([loadOrganizers(), loadEvents()]).then(() => {
+    const openId = new URLSearchParams(location.search).get('open');
+    if (openId) showDetails(openId);
+  });
 });

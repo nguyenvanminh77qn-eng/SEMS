@@ -132,6 +132,16 @@ public class RegistrationService {
 
     /* ---------------- Danh sách / lịch sử / lịch ---------------- */
 
+    /** Hủy đăng ký theo mã sự kiện: tìm đăng ký đang hiệu lực của chính sinh viên này rồi hủy. */
+    @Transactional
+    public RegistrationResponse cancelByEvent(int userId, int eventId, CancelRequest req) {
+        Student student = studentService.requireByUserId(userId);
+        EventRegistration r = registrations
+                .findFirstByStudentIdAndEvent_IdAndStatus(student.getId(), eventId, Statuses.REG_REGISTERED)
+                .orElseThrow(() -> ApiException.notFound("REGISTRATION_NOT_FOUND", "Bạn chưa đăng ký sự kiện này."));
+        return cancel(userId, r.getId(), req);
+    }
+
     /** status = REGISTERED (mặc định, tab "Sắp tới") hoặc CANCELLED (tab "Đã hủy"). */
     @Transactional(readOnly = true)
     public List<RegistrationResponse> listMine(int userId, String status) {
