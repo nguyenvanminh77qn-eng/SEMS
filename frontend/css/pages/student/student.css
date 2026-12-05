@@ -544,3 +544,18 @@ select.input {
 .hbtn:hover { background: var(--gray-tint); text-decoration: none; }
 .hbtn.pri { background: var(--blue); border-color: var(--blue); color: #fff; }
 .hbtn.pri:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+
+/* ---------- Hộp thoại "Bạn cần đăng nhập" (giống trang auth; do auth-core.js dựng) ---------- */
+.sems-modal-bg { animation: sems-fade-in .2s ease-out; position: fixed; inset: 0; z-index: 900; background: rgba(10, 20, 50, .55); display: grid; place-items: center; padding: 20px; }
+.sems-modal { position: relative; width: 100%; max-width: 400px; background: #fff; border-radius: 20px; padding: 30px 28px 26px; text-align: center; box-shadow: 0 30px 70px rgba(5, 15, 45, .5); }
+.sems-modal .sm-ic { width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 50%; background: #e3eaf8; color: #2f5199; display: grid; place-items: center; }
+.sems-modal h2 { margin: 0 0 8px; font-size: 22px; color: #113163; }
+.sems-modal p { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+.sems-modal .sm-act { display: grid; gap: 10px; }
+.sems-modal .sm-btn { display: block; padding: 12px 16px; border-radius: 12px; border: 1.5px solid #2f5199; color: #2f5199; font-weight: 700; font-size: 15px; background: #fff; text-decoration: none; }
+.sems-modal .sm-btn:hover { background: #f3f6fc; }
+.sems-modal .sm-btn.pri { background: linear-gradient(90deg, #2f5199, #253478); color: #fff; border-color: transparent; }
+.sems-modal .sm-btn.pri:hover { filter: brightness(1.08); background: linear-gradient(90deg, #2f5199, #253478); }
+.sems-modal .sm-close { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; }
+.sems-modal .sm-close:hover { background: #f3f6fc; }
+@keyframes sems-fade-in { from { opacity: 0; } to { opacity: 1; } }
