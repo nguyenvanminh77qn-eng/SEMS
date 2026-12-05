@@ -1,7 +1,7 @@
 (function () {
   var A = window.SEMSAuth;
   var $ = function (i) { return document.getElementById(i); }, cur = 'step1', busy = false, timer = null;
-  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var EMAIL_RE = /^[a-z]+\d{10}@st\.qnu\.edu\.vn$/i;
   // Thứ tự mới (khớp backend): tài khoản -> hồ sơ -> tạo tài khoản & gửi OTP -> xác thực OTP
   var STEP_NO = { step1: 1, step2: 2, stepOtp: 3, done: 4 };
 
@@ -34,7 +34,6 @@
     $(id).addEventListener('input', function () { err(id, ''); });
   });
 
-  A.pwMeter($('password'));
 
   // Quay lại: lùi một bước; bước đầu thì về trang chủ
   $('back').addEventListener('click', function (e) {
@@ -94,8 +93,23 @@
       err('password2', p2 && p2 === p ? '' : 'Mật khẩu nhập lại chưa khớp')
     ].every(Boolean);
     if (!ok) { A.toast('error', $('e-regEmail').textContent || $('e-password').textContent || 'Vui lòng kiểm tra lại thông tin tài khoản.'); A.focusFirstError($('f1')); return; }
-    $('email').value = em;
-    show('step2');
+    // Kiểm tra email đã đăng ký chưa ngay tại bước 1 (nếu không kiểm tra được thì để máy chủ báo ở bước tạo tài khoản)
+    var btn1 = $('f1').querySelector('.submit');
+    busy = true;
+    A.setLoading(btn1, true, 'Đang kiểm tra...');
+    A.api.checkEmail(em).then(function (res) {
+      busy = false;
+      A.setLoading(btn1, false);
+      if (res.ok && res.exists) {
+        var msg = 'Email này đã được đăng ký. Hãy đăng nhập hoặc dùng chức năng quên mật khẩu';
+        err('regEmail', msg);
+        A.toast('error', msg);
+        A.focusFirstError($('f1'));
+        return;
+      }
+      $('email').value = em;
+      show('step2');
+    });
   });
 
   // Gửi lại OTP
@@ -135,10 +149,17 @@
     var sid = $('studentid').value.trim(), ph = $('phone').value.replace(/\s/g, '');
     var ok = [
       err('fullname', $('fullname').value.trim() ? '' : 'Nhập họ và tên'),
-      err('studentid', !sid ? 'Nhập mã sinh viên' : /^\d+$/.test(sid) ? '' : 'Mã sinh viên chỉ gồm chữ số'),
+      err('studentid', !sid ? 'Nhập mã sinh viên' : /^\d{10}$/.test(sid) ? '' : 'Mã sinh viên phải gồm đúng 10 chữ số'),
       err('phone', !ph || /^0\d{9}$/.test(ph) ? '' : 'Nhập 10 số, bắt đầu bằng 0')
     ].every(Boolean);
     if (!ok) { A.toast('error', 'Vui lòng kiểm tra lại các trường bị báo lỗi.'); A.focusFirstError($('f2')); return; }
+    if (!$('regEmail').value.trim().toLowerCase().endsWith(sid + '@st.qnu.edu.vn')) {
+      err('regEmail', '10 chữ số cuối của email phải trùng mã sinh viên.');
+      A.toast('error', 'Email trường và mã sinh viên không khớp.');
+      show('step1');
+      A.focusFirstError($('f1'));
+      return;
+    }
 
     var btn = $('f2').querySelector('.submit');
     busy = true;

@@ -194,6 +194,7 @@
 .ev-card-actions {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
   margin-top: auto;
 }
 

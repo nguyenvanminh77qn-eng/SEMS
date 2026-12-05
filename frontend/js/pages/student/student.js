@@ -5,7 +5,7 @@
 window.QN = (function () {
   // "Hôm nay" của bản demo: khớp với tài liệu thiết kế (22/10/2026).
   // Muốn dùng ngày thật, đổi thành: new Date()
-  const TODAY = new Date(2026, 9, 22);
+  const TODAY = new Date();
 
   const TYPES = {
     "van-hoa": "Văn hóa",
@@ -40,6 +40,78 @@ window.QN = (function () {
     { id: 13, title: "Dọn vệ sinh bãi biển Quy Nhơn", type: "tinh-nguyen", date: "2026-11-15", time: "06:00", place: "Bãi biển Quy Nhơn", seats: 60, points: true },
     { id: 14, title: "Liên hoan tiếng hát sinh viên", type: "van-hoa", date: "2026-11-20", time: "18:30", place: "Hội trường A", seats: 80, points: true },
   ];
+
+
+/* ---------- Kết nối sự kiện từ Backend ---------- */
+
+// Chuyển dữ liệu API sang định dạng giao diện Student
+function mapApiEvent(e) {
+  const start = new Date(e.eventStart);
+  const end = new Date(e.eventEnd);
+
+  return {
+    id: Number(e.id),
+    title: e.name || "Chưa có tên sự kiện",
+
+    // DB chưa có type và points
+    type: "hoc-thuat",
+    points: false,
+
+    date: [
+      start.getFullYear(),
+      String(start.getMonth() + 1).padStart(2, "0"),
+      String(start.getDate()).padStart(2, "0")
+    ].join("-"),
+
+    time: String(e.eventStart).substring(11, 16),
+    place: e.location || "Chưa cập nhật địa điểm",
+
+    seats: e.capacity == null
+      ? 0
+      : Math.max(0, Number(e.capacity) - Number(e.registered || 0)),
+
+    // Các trường bổ sung từ Backend
+    coverText: e.coverText || "",
+    coverData: e.coverData || "",
+    description: e.description || "",
+    organizerUnit: e.organizerUnit || "",
+    eventEnd: end,
+    eventStart: start,
+    registeredCount: Number(e.registered || 0),
+    capacity: e.capacity
+  };
+}
+
+// Chờ tải dữ liệu trước khi trang Student sử dụng
+const eventsReady = (async function () {
+  try {
+    const result = await window.SEMSAuth.api.publicRequest(
+      "GET",
+      "/public/events"
+    );
+
+    if (!result.ok || !Array.isArray(result.data)) {
+      throw new Error(result.message || "Không lấy được danh sách sự kiện");
+    }
+
+    const apiEvents = result.data.map(mapApiEvent);
+
+    // Thay dữ liệu mẫu bằng dữ liệu Backend
+    events.splice(0, events.length, ...apiEvents);
+
+    // Cập nhật số chỗ gốc
+    Object.keys(BASE_SEATS).forEach(k => delete BASE_SEATS[k]);
+    events.forEach(e => {
+      BASE_SEATS[e.id] = e.seats;
+    });
+
+    console.log("Đã tải sự kiện từ Backend:", events.length);
+
+  } catch (error) {
+    console.error("Không thể tải sự kiện từ Backend:", error);
+  }
+})();
+
 
   /* ---------- Tài khoản thật: mỗi sinh viên có dữ liệu riêng, tài khoản mới bắt đầu từ trống ---------- */
   // Dữ liệu mẫu bên dưới (đã đăng ký / đã tham gia) chỉ dành cho bản demo khi chưa có tài khoản thật.
@@ -217,7 +289,7 @@ window.QN = (function () {
   function flash(msg) { try { sessionStorage.setItem("qn_flash", msg); } catch (e) { /* bỏ qua */ } }
   function takeFlash() { try { const m = sessionStorage.getItem("qn_flash"); sessionStorage.removeItem("qn_flash"); return m; } catch (e) { return null; } }
 
-  return { userKey, realUser, setReg, nowDemo, nowDemoSec, info, conflictOf, checkRegister, canCancel, icon, flash, takeFlash, TODAY, TYPES, student, events, myRegs, notifications, pad, dayStart, parseDate, toKey, fmtDMY, statusOf, STATUS_LABEL, norm, esc, byId, dateTile, typeTag, statusTag, pointsTag };
+  return { eventsReady, userKey, realUser, setReg, nowDemo, nowDemoSec, info, conflictOf, checkRegister, canCancel, icon, flash, takeFlash, TODAY, TYPES, student, events, myRegs, notifications, pad, dayStart, parseDate, toKey, fmtDMY, statusOf, STATUS_LABEL, norm, esc, byId, dateTile, typeTag, statusTag, pointsTag };
 })();
 /* ==========================================================
    JS dùng chung: thanh điều hướng, breadcrumb, toast

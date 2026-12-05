@@ -1,5 +1,7 @@
 package com.sems.controller.authController;
 
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -7,6 +9,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -16,6 +19,7 @@ import com.sems.dto.authDTO.ForgotPasswordRequest;
 import com.sems.dto.authDTO.LoginRequest;
 import com.sems.dto.authDTO.RefreshTokenRequest;
 import com.sems.dto.authDTO.RegisterRequest;
+import com.sems.dto.authDTO.RequestTemporaryPasswordRequest;
 import com.sems.dto.authDTO.UpdateProfileRequest;
 import com.sems.dto.authDTO.ResendOtpRequest;
 import com.sems.dto.authDTO.ResetPasswordRequest;
@@ -44,6 +48,12 @@ public class AuthController {
     public ApiResponse<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ApiResponse.created("Đăng ký thành công. Vui lòng kiểm tra email để lấy mã OTP xác thực",
                 authService.register(request));
+    }
+
+    /** Kiểm tra nhanh email đã có tài khoản chưa (dùng ở bước 1 của form đăng ký). */
+    @GetMapping("/check-email")
+    public ApiResponse<Map<String, Boolean>> checkEmail(@RequestParam("email") String email) {
+        return ApiResponse.ok(Map.of("exists", authService.emailExists(email)));
     }
 
     @PostMapping("/login")
@@ -80,6 +90,12 @@ public class AuthController {
     public ApiResponse<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         authService.forgotPassword(request);
         return ApiResponse.ok("Nếu email tồn tại trong hệ thống, mã OTP đặt lại mật khẩu đã được gửi", null);
+    }
+
+    @PostMapping("/temporary-password/resend")
+    public ApiResponse<Void> requestTemporaryPassword(@Valid @RequestBody RequestTemporaryPasswordRequest request) {
+        authService.requestTemporaryPassword(request);
+        return ApiResponse.ok("Nếu thông tin khớp với tài khoản có mật khẩu tạm đã hết hạn, mật khẩu mới sẽ được gửi qua email", null);
     }
 
     /** Bước "xác nhận OTP" của quên mật khẩu: chỉ kiểm tra mã đúng hay sai, chưa đổi mật khẩu. */

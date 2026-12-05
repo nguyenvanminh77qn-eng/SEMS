@@ -1,7 +1,3 @@
-/**
- * LOGIC GỬI THÔNG BÁO (MH-25, MH-25__Confirm)
- */
-
 function normalizeNotificationSearch(value) {
   return String(value || '')
     .normalize('NFD')
@@ -12,102 +8,137 @@ function normalizeNotificationSearch(value) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const formNotification = document.getElementById('formNotification');
-  const btnSubmitNotification = document.getElementById('btnSubmitNotification');
-  const btnCancelNotification = document.getElementById('btnCancelNotification');
-  const btnConfirmSend = document.getElementById('btnConfirmSend');
+  const form = document.getElementById('formNotification');
   const historyBody = document.getElementById('notificationHistoryBody');
-  const historyTitleFilter = document.getElementById('historyTitleFilter');
-  const historyTargetFilter = document.getElementById('historyTargetFilter');
-  const historySenderFilter = document.getElementById('historySenderFilter');
-  const historyStatusFilter = document.getElementById('historyStatusFilter');
+  const titleFilter = document.getElementById('historyTitleFilter');
+  const targetFilter = document.getElementById('historyTargetFilter');
+  const senderFilter = document.getElementById('historySenderFilter');
+  let history = [];
 
-  function applyHistoryFilters() {
-    const titleQuery = normalizeNotificationSearch(historyTitleFilter.value);
-    const targetQuery = normalizeNotificationSearch(historyTargetFilter.value);
-    const senderQuery = normalizeNotificationSearch(historySenderFilter.value);
-    const statusQuery = normalizeNotificationSearch(historyStatusFilter.value);
-    const rows = Array.from(historyBody.querySelectorAll('tr:not([data-empty-state])'));
-    let visibleCount = 0;
+  function targetLabel(target) {
+    const key = normalizeNotificationSearch(target).replace(/[\s._-]/g, '');
+    const labels = {
+      all: 'Tất cả người dùng',
+      tatcanguoidung: 'Tất cả người dùng',
+      toanhethong: 'Tất cả người dùng',
+      sinhvien: 'Sinh viên',
+      sinhvientoantruong: 'Sinh viên',
+      student: 'Sinh viên',
+      organizer: 'Organizer',
+      admin: 'Admin'
+    };
+    return labels[key] || String(target || 'Chưa xác định');
+  }
 
-    rows.forEach(row => {
-      const cells = row.querySelectorAll('td');
-      const matchesTitle = normalizeNotificationSearch(cells[0].textContent).includes(titleQuery);
-      const matchesTarget = normalizeNotificationSearch(cells[1].textContent).includes(targetQuery);
-      const matchesSender = normalizeNotificationSearch(cells[2].textContent).includes(senderQuery);
-      const matchesStatus = normalizeNotificationSearch(cells[4].textContent).includes(statusQuery);
-      row.hidden = !(matchesTitle && matchesTarget && matchesSender && matchesStatus);
-      if (!row.hidden) visibleCount++;
+  function senderName(item) {
+    return String(item.senderName || item.sender || '');
+  }
+
+  function senderLabel(item) {
+    const roles = String(item.senderRoles || '').split(',');
+    const roleLabels = { ADMIN: 'Admin', ORGANIZER: 'Organizer', STUDENT: 'Sinh viên' };
+    const role = roleLabels[roles[0].trim()] || 'Người gửi';
+    return `${role} - ${senderName(item)}`;
+  }
+
+  function renderHistory() {
+    const titleQuery = normalizeNotificationSearch(titleFilter.value);
+    const targetQuery = targetFilter.value;
+    const senderQuery = normalizeNotificationSearch(senderFilter.value);
+    const rows = history.filter(item =>
+      normalizeNotificationSearch(item.title).includes(titleQuery) &&
+      (!targetQuery || targetLabel(item.target) === targetQuery) &&
+      normalizeNotificationSearch(senderName(item)).includes(senderQuery)
+    );
+    historyBody.replaceChildren();
+    rows.forEach(item => {
+      const row = document.createElement('tr');
+      [
+        item.title,
+        targetLabel(item.target),
+        senderLabel(item),
+        new Date(item.sentAt).toLocaleString('vi-VN')
+      ].forEach(value => {
+        const cell = document.createElement('td');
+        cell.textContent = String(value == null ? '' : value);
+        row.appendChild(cell);
+      });
+      historyBody.appendChild(row);
     });
-
-    const emptyRow = historyBody.querySelector('[data-empty-state]');
-    if (visibleCount === 0 && !emptyRow) {
+    if (!rows.length) {
       const row = document.createElement('tr');
       row.dataset.emptyState = 'true';
-      row.innerHTML = '<td colspan="5" style="text-align: center; padding: 32px; color: #6B7280;">Không tìm thấy thông báo phù hợp.</td>';
+      const cell = document.createElement('td');
+      cell.colSpan = 4;
+      cell.textContent = history.length ? 'Không tìm thấy thông báo phù hợp.' : 'Chưa có thông báo trong database.';
+      cell.style.textAlign = 'center';
+      cell.style.padding = '32px';
+      row.appendChild(cell);
       historyBody.appendChild(row);
-    } else if (visibleCount > 0 && emptyRow) {
-      emptyRow.remove();
     }
   }
 
-  [historyTitleFilter, historyTargetFilter, historySenderFilter].forEach(input =>
-    input.addEventListener('input', applyHistoryFilters)
-  );
-  historyStatusFilter.addEventListener('change', applyHistoryFilters);
+  function loadHistory() {
+    return window.SEMSAuth.api.adminRequest('GET', '/admin/notifications').then(result => {
+      if (!result.ok) {
+        window.SEMSAdminToast(result.message || 'Không thể tải lịch sử thông báo.', 'error');
+        history = [];
+      } else {
+        history = result.data || [];
+      }
+      renderHistory();
+    });
+  }
 
-  if (btnSubmitNotification) {
-    btnSubmitNotification.addEventListener('click', (e) => {
-      e.preventDefault();
-      const titleInput = document.getElementById('notifyTitle');
-      const contentInput = document.getElementById('notifyContent');
+  [titleFilter, senderFilter].forEach(input => input.addEventListener('input', renderHistory));
+  targetFilter.addEventListener('change', renderHistory);
 
-      if (!titleInput.value.trim() || !contentInput.value.trim()) {
-        alert('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo!');
+  document.getElementById('btnSubmitNotification').addEventListener('click', event => {
+    event.preventDefault();
+    const title = document.getElementById('notifyTitle').value.trim();
+    const content = document.getElementById('notifyContent').value.trim();
+    if (!title || !content) {
+      window.SEMSAdminToast('Vui lòng nhập đầy đủ tiêu đề và nội dung thông báo.', 'error');
+      return;
+    }
+    const target = document.getElementById('notifyTarget').value;
+    const labels = {
+      ALL: 'tất cả người dùng',
+      STUDENT: 'sinh viên',
+      ORGANIZER: 'Organizer',
+      ADMIN: 'Admin'
+    };
+    document.getElementById('notificationConfirmText').textContent =
+      `Gửi thông báo cho ${labels[target]}?`;
+    document.getElementById('btnConfirmSend').dataset.target = target;
+    openModal('modalConfirmSend');
+  });
+
+  document.getElementById('btnCancelNotification').addEventListener('click', () => form.reset());
+
+  document.getElementById('btnConfirmSend').addEventListener('click', event => {
+    const button = event.currentTarget;
+    const target = button.dataset.target;
+    const request = {
+      title: document.getElementById('notifyTitle').value.trim(),
+      content: document.getElementById('notifyContent').value.trim(),
+      target,
+      scope: 'ALL',
+      facultyName: null
+    };
+    button.disabled = true;
+    window.SEMSAuth.api.adminRequest('POST', '/admin/notifications', request).then(result => {
+      button.disabled = false;
+      if (!result.ok) {
+        window.SEMSAdminToast(result.message || 'Không thể gửi thông báo.', 'error');
         return;
       }
-      const target = document.getElementById('notifyTarget').value;
-      document.getElementById('notificationConfirmText').textContent =
-        `Bạn có chắc chắn muốn gửi thông báo này cho ${target}?`;
-      openModal('modalConfirmSend');
-    });
-  }
-
-  if (btnCancelNotification) {
-    btnCancelNotification.addEventListener('click', () => {
-      if (formNotification) formNotification.reset();
-    });
-  }
-
-  if (btnConfirmSend) {
-    btnConfirmSend.addEventListener('click', () => {
-      const title = document.getElementById('notifyTitle').value.trim();
-      const target = document.getElementById('notifyTarget').value;
-      const now = new Date();
-      const timestamp = [
-        now.getFullYear(),
-        String(now.getMonth() + 1).padStart(2, '0'),
-        String(now.getDate()).padStart(2, '0')
-      ].join('-') + ' ' + [
-        String(now.getHours()).padStart(2, '0'),
-        String(now.getMinutes()).padStart(2, '0')
-      ].join(':');
-
-      const row = document.createElement('tr');
-      [title, target, 'Admin', timestamp, 'Đã gửi'].forEach(value => {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.appendChild(cell);
-      });
-      historyBody.prepend(row);
-      applyHistoryFilters();
-
       closeModal('modalConfirmSend');
-      alert(`Đã gửi thông báo thành công cho ${target}!`);
-      if (formNotification) formNotification.reset();
+      form.reset();
+      window.SEMSAdminToast(`Đã gửi thông báo đến ${result.data.recipientCount} tài khoản.`);
+      return loadHistory();
     });
-  }
+  });
 
-  applyHistoryFilters();
+  loadHistory();
 });
-

@@ -1,188 +1,156 @@
-/**
- * LOGIC THỐNG KÊ SỐ SỰ KIỆN (MH-26)
- * Lọc dữ liệu thời gian thực (Năm, Học kỳ, Tháng) & Cập nhật KPI, Biểu đồ, Bảng chi tiết
- */
-
-// Dữ liệu theo từng năm
-const YEAR_DATA = {
-  '2023': {
-    kpi: { total: 120, past: 85, upcoming: 35 },
-    months: [
-      { month: 'Tháng 1', total: 10, past: 8, upcoming: 2, cancelled: 0, chartVal: 95, semester: 1 },
-      { month: 'Tháng 2', total: 12, past: 10, upcoming: 2, cancelled: 0, chartVal: 55, semester: 1 },
-      { month: 'Tháng 3', total: 8, past: 5, upcoming: 3, cancelled: 0, chartVal: 90, semester: 1 },
-      { month: 'Tháng 4', total: 15, past: 12, upcoming: 3, cancelled: 0, chartVal: 45, semester: 1 },
-      { month: 'Tháng 5', total: 11, past: 9, upcoming: 2, cancelled: 0, chartVal: 20, semester: 1 },
-      { month: 'Tháng 6', total: 14, past: 10, upcoming: 4, cancelled: 0, chartVal: 80, semester: 1 },
-      { month: 'Tháng 7', total: 9, past: 7, upcoming: 2, cancelled: 0, chartVal: 75, semester: 2 },
-      { month: 'Tháng 8', total: 13, past: 11, upcoming: 2, cancelled: 0, chartVal: 85, semester: 2 },
-      { month: 'Tháng 9', total: 10, past: 8, upcoming: 2, cancelled: 0, chartVal: 5, semester: 2 },
-      { month: 'Tháng 10', total: 16, past: 14, upcoming: 2, cancelled: 0, chartVal: 3, semester: 2 },
-      { month: 'Tháng 11', total: 11, past: 9, upcoming: 2, cancelled: 0, chartVal: 0, semester: 2 },
-      { month: 'Tháng 12', total: 10, past: 7, upcoming: 3, cancelled: 0, chartVal: 78, semester: 2 }
-    ]
-  },
-  '2024': {
-    kpi: { total: 142, past: 110, upcoming: 32 },
-    months: [
-      { month: 'Tháng 1', total: 12, past: 10, upcoming: 2, cancelled: 0, chartVal: 85, semester: 1 },
-      { month: 'Tháng 2', total: 14, past: 12, upcoming: 2, cancelled: 0, chartVal: 70, semester: 1 },
-      { month: 'Tháng 3', total: 15, past: 12, upcoming: 3, cancelled: 0, chartVal: 95, semester: 1 },
-      { month: 'Tháng 4', total: 18, past: 15, upcoming: 3, cancelled: 0, chartVal: 65, semester: 1 },
-      { month: 'Tháng 5', total: 13, past: 10, upcoming: 3, cancelled: 0, chartVal: 40, semester: 1 },
-      { month: 'Tháng 6', total: 16, past: 12, upcoming: 4, cancelled: 0, chartVal: 90, semester: 1 },
-      { month: 'Tháng 7', total: 10, past: 8, upcoming: 2, cancelled: 0, chartVal: 60, semester: 2 },
-      { month: 'Tháng 8', total: 12, past: 10, upcoming: 2, cancelled: 0, chartVal: 70, semester: 2 },
-      { month: 'Tháng 9', total: 11, past: 9, upcoming: 2, cancelled: 0, chartVal: 50, semester: 2 },
-      { month: 'Tháng 10', total: 14, past: 11, upcoming: 3, cancelled: 0, chartVal: 40, semester: 2 },
-      { month: 'Tháng 11', total: 13, past: 10, upcoming: 3, cancelled: 0, chartVal: 35, semester: 2 },
-      { month: 'Tháng 12', total: 14, past: 11, upcoming: 3, cancelled: 0, chartVal: 80, semester: 2 }
-    ]
-  },
-  '2022': {
-    kpi: { total: 98, past: 78, upcoming: 20 },
-    months: [
-      { month: 'Tháng 1', total: 8, past: 6, upcoming: 2, cancelled: 0, chartVal: 60, semester: 1 },
-      { month: 'Tháng 2', total: 9, past: 7, upcoming: 2, cancelled: 0, chartVal: 45, semester: 1 },
-      { month: 'Tháng 3', total: 10, past: 8, upcoming: 2, cancelled: 0, chartVal: 75, semester: 1 },
-      { month: 'Tháng 4', total: 11, past: 9, upcoming: 2, cancelled: 0, chartVal: 55, semester: 1 },
-      { month: 'Tháng 5', total: 7, past: 6, upcoming: 1, cancelled: 0, chartVal: 30, semester: 1 },
-      { month: 'Tháng 6', total: 12, past: 10, upcoming: 2, cancelled: 0, chartVal: 65, semester: 1 },
-      { month: 'Tháng 7', total: 6, past: 5, upcoming: 1, cancelled: 0, chartVal: 40, semester: 2 },
-      { month: 'Tháng 8', total: 8, past: 7, upcoming: 1, cancelled: 0, chartVal: 50, semester: 2 },
-      { month: 'Tháng 9', total: 9, past: 7, upcoming: 2, cancelled: 0, chartVal: 20, semester: 2 },
-      { month: 'Tháng 10', total: 10, past: 8, upcoming: 2, cancelled: 0, chartVal: 25, semester: 2 },
-      { month: 'Tháng 11', total: 8, past: 6, upcoming: 2, cancelled: 0, chartVal: 15, semester: 2 },
-      { month: 'Tháng 12', total: 9, past: 7, upcoming: 2, cancelled: 0, chartVal: 60, semester: 2 }
-    ]
-  }
-};
-
-const SAMPLE_MONTH_EVENTS = {
-  'Tháng 1': [
-    { name: 'Chào đón Tân sinh viên K19', organizer: 'Đoàn trường', date: '05/01/2023', participants: 350, status: 'Đã diễn ra' },
-    { name: 'Tập huấn Kỹ năng sinh viên', organizer: 'CLB Kỹ năng', date: '12/01/2023', participants: 120, status: 'Đã diễn ra' },
-    { name: 'Hội thảo Đổi mới sáng tạo', organizer: 'Trung tâm ĐMST', date: '20/01/2023', participants: 85, status: 'Đã diễn ra' }
-  ],
-  'Tháng 2': [
-    { name: 'Ngày hội Hiến máu nhân đạo đợt 1', organizer: 'Hội Chữ thập đỏ', date: '14/02/2023', participants: 280, status: 'Đã diễn ra' },
-    { name: 'Giải bóng đá Nam sinh viên', organizer: 'Đoàn trường', date: '22/02/2023', participants: 160, status: 'Đã diễn ra' }
-  ],
-  'Tháng 3': [
-    { name: 'Hội thảo Hướng nghiệp và Việc làm', organizer: 'Phòng CTSV', date: '10/03/2023', participants: 200, status: 'Đã diễn ra' },
-    { name: 'Hội thi Tiếng hát Sinh viên', organizer: 'Đội Văn nghệ', date: '26/03/2023', participants: 180, status: 'Đã diễn ra' },
-    { name: 'Lễ kỷ niệm 92 năm ngày thành lập Đoàn', organizer: 'Đoàn trường', date: '26/03/2023', participants: 400, status: 'Đã diễn ra' }
-  ]
-};
-
 document.addEventListener('DOMContentLoaded', () => {
-  const selYear = document.getElementById('eventYearSelect');
-  const selSemester = document.getElementById('eventSemesterSelect');
-  const selMonth = document.getElementById('eventMonthSelect');
-  const btnFilter = document.getElementById('btnFilterSubmit');
-  const btnReset = document.getElementById('btnResetFilter');
-
-  const kpiTotal = document.getElementById('kpiTotalEvents');
-  const kpiPast = document.getElementById('kpiPastEvents');
-  const kpiUpcoming = document.getElementById('kpiUpcomingEvents');
+  const yearSelect = document.getElementById('eventYearSelect');
+  const semesterSelect = document.getElementById('eventSemesterSelect');
+  const monthSelect = document.getElementById('eventMonthSelect');
+  const totalKpi = document.getElementById('kpiTotalEvents');
+  const pastKpi = document.getElementById('kpiPastEvents');
+  const upcomingKpi = document.getElementById('kpiUpcomingEvents');
   const tbody = document.getElementById('eventsMonthlyTableBody');
+  const monthNames = Array.from({ length: 12 }, (_, index) => `Tháng ${index + 1}`);
+  let report = { monthly: [], events: [] };
+  const currentYear = new Date().getFullYear();
+  Array.from({ length: 5 }, (_, offset) => currentYear - offset)
+    .forEach(year => yearSelect.add(new Option(String(year), String(year))));
 
-  function applyFilter() {
-    const year = selYear.value || '2023';
-    const semester = selSemester.value ? parseInt(selSemester.value) : null;
-    const month = selMonth.value;
-
-    const dataYear = YEAR_DATA[year] || YEAR_DATA['2023'];
-    let months = dataYear.months;
-
-    if (semester) {
-      months = months.filter(m => m.semester === semester);
-    }
-
-    if (month) {
-      months = months.filter(m => m.month === month);
-    }
-
-    // Update KPI
-    const totalCount = months.reduce((acc, m) => acc + m.total, 0);
-    const pastCount = months.reduce((acc, m) => acc + m.past, 0);
-    const upcomingCount = months.reduce((acc, m) => acc + m.upcoming, 0);
-
-    kpiTotal.textContent = totalCount;
-    kpiPast.textContent = pastCount;
-    kpiUpcoming.textContent = upcomingCount;
-
-    // Render Chart with smooth animation
-    const chartData = months.map(m => ({ label: m.month, value: m.chartVal }));
-    SEMSCharts.renderMonthlyBarChart('eventsMonthlyChart', {
-      data: chartData,
-      yMax: 100,
-      yStep: 25,
-      height: 280,
-      barColor: '#1E70EB'
-    });
-
-    // Render Table
-    tbody.innerHTML = '';
-    months.forEach(row => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${row.month}</td>
-        <td>${row.total}</td>
-        <td>${row.past}</td>
-        <td>${row.upcoming}</td>
-        <td>${row.cancelled}</td>
-        <td><a href="#" class="table-link" data-month="${row.month}">Xem chi tiết</a></td>
-      `;
-
-      tr.querySelector('.table-link').addEventListener('click', (e) => {
-        e.preventDefault();
-        openMonthDetailModal(row.month, row);
-      });
-
-      tbody.appendChild(tr);
-    });
+  function showEmptyRow(message) {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 6;
+    cell.textContent = message;
+    cell.style.textAlign = 'center';
+    row.appendChild(cell);
+    tbody.replaceChildren(row);
   }
 
-  function openMonthDetailModal(month, rowData) {
-    document.getElementById('monthDetailModalTitle').textContent = `Chi tiết sự kiện - ${month} (Tổng ${rowData.total} sự kiện)`;
-    const modalTbody = document.getElementById('monthEventsTableBody');
-    modalTbody.innerHTML = '';
+  function getEventStatusLabel(event) {
+    if (String(event.status || '').toUpperCase() === 'CANCELLED') {
+      return { label: 'Đã hủy', className: 'event-status-cancelled' };
+    }
+    const now = Date.now();
+    const start = new Date(event.event_start).getTime();
+    const end = new Date(event.event_end).getTime();
+    if (Number.isFinite(end) && end < now) {
+      return { label: 'Đã diễn ra', className: 'event-status-past' };
+    }
+    if (Number.isFinite(start) && start > now) {
+      return { label: 'Sắp diễn ra', className: 'event-status-upcoming' };
+    }
+    return { label: 'Đang diễn ra', className: 'event-status-ongoing' };
+  }
 
-    const events = SAMPLE_MONTH_EVENTS[month] || [
-      { name: `Sự kiện tiêu biểu 01 - ${month}`, organizer: 'Phòng CTSV', date: `10/${month.replace('Tháng ', '')}/2023`, participants: 180, status: 'Đã diễn ra' },
-      { name: `Sự kiện tiêu biểu 02 - ${month}`, organizer: 'Đoàn trường', date: `22/${month.replace('Tháng ', '')}/2023`, participants: 250, status: 'Đã diễn ra' },
-      { name: `Tọa đàm chuyên đề ${month}`, organizer: 'CLB Sinh viên', date: `28/${month.replace('Tháng ', '')}/2023`, participants: 120, status: 'Sắp diễn ra' }
-    ];
-
-    events.forEach(evt => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><strong>${evt.name}</strong></td>
-        <td>${evt.organizer}</td>
-        <td>${evt.date}</td>
-        <td>${evt.participants}</td>
-        <td><span class="${evt.status === 'Đã diễn ra' ? 'status-text-active' : 'status-text-locked'}">${evt.status}</span></td>
-      `;
-      modalTbody.appendChild(tr);
+  function render() {
+    const semester = semesterSelect.value;
+    const monthValue = monthSelect.value;
+    const allMonths = monthNames.map((name, index) => {
+      const source = report.monthly.find(item => Number(item.month) === index + 1) || {};
+      return {
+        month: index + 1,
+        total: Number(source.total || 0),
+        past: Number(source.past || 0),
+        upcoming: Number(source.upcoming || 0),
+        cancelled: Number(source.cancelled || 0)
+      };
+    });
+    const monthly = allMonths.filter(item => {
+      const inSemester = !semester || (semester === '1' ? item.month <= 6 : item.month > 6);
+      const selectedMonth = monthNames.indexOf(monthValue) + 1;
+      return item.total > 0 && inSemester && (!monthValue || item.month === selectedMonth);
     });
 
+    totalKpi.textContent = monthly.reduce((sum, item) => sum + item.total, 0);
+    pastKpi.textContent = monthly.reduce((sum, item) => sum + item.past, 0);
+    upcomingKpi.textContent = monthly.reduce((sum, item) => sum + item.upcoming, 0);
+    SEMSCharts.renderMonthlyBarChart('eventsMonthlyChart', {
+      data: allMonths.map(item => ({ label: monthNames[item.month - 1].replace('Tháng ', 'T'), value: item.total })),
+      yMax: Math.max(10, ...allMonths.map(item => item.total)),
+      yStep: Math.max(1, Math.ceil(Math.max(10, ...allMonths.map(item => item.total)) / 4)),
+      height: 280
+    });
+    tbody.replaceChildren();
+
+    monthly.forEach(item => {
+      const row = document.createElement('tr');
+      [monthNames[item.month - 1], item.total, item.past, item.upcoming, item.cancelled].forEach(value => {
+        const cell = document.createElement('td');
+        cell.textContent = String(value);
+        row.appendChild(cell);
+      });
+      const detailCell = document.createElement('td');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'table-link';
+      button.textContent = 'Xem chi tiết';
+      button.addEventListener('click', () => openMonthDetail(item.month));
+      detailCell.appendChild(button);
+      row.appendChild(detailCell);
+      tbody.appendChild(row);
+    });
+
+    if (!monthly.length) showEmptyRow('Chưa có sự kiện phù hợp trong database.');
+  }
+
+  function openMonthDetail(month) {
+    const items = report.events.filter(event => {
+      const date = new Date(event.event_start);
+      return date.getMonth() + 1 === month;
+    });
+    document.getElementById('monthDetailModalTitle').textContent =
+      `${monthNames[month - 1]} · ${items.length} sự kiện`;
+    const modalBody = document.getElementById('monthEventsTableBody');
+    modalBody.replaceChildren();
+    items.forEach(event => {
+      const row = document.createElement('tr');
+      const values = [
+        event.name,
+        event.organizer,
+        new Date(event.event_start).toLocaleDateString('vi-VN'),
+        event.registrations
+      ];
+      values.forEach(value => {
+        const cell = document.createElement('td');
+        cell.textContent = String(value == null ? '' : value);
+        row.appendChild(cell);
+      });
+      const status = getEventStatusLabel(event);
+      const statusCell = document.createElement('td');
+      statusCell.textContent = status.label;
+      statusCell.className = `event-status ${status.className}`;
+      row.appendChild(statusCell);
+      modalBody.appendChild(row);
+    });
+    if (!items.length) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 5;
+      cell.textContent = 'Chưa có sự kiện trong tháng này.';
+      row.appendChild(cell);
+      modalBody.appendChild(row);
+    }
     openModal('modalMonthDetail');
   }
 
-  // Events
-  btnFilter.addEventListener('click', applyFilter);
-  selYear.addEventListener('change', applyFilter);
-  selSemester.addEventListener('change', applyFilter);
-  selMonth.addEventListener('change', applyFilter);
+  function load() {
+    const year = Number(yearSelect.value);
+    window.SEMSAuth.api.getAdminAnalytics('events', year).then(result => {
+      if (!result.ok) {
+        window.SEMSAuth.toast('error', result.message);
+        report = { monthly: [], events: [] };
+      } else {
+        report = result.data;
+      }
+      render();
+    });
+  }
 
-  btnReset.addEventListener('click', () => {
-    selYear.value = '2023';
-    selSemester.value = '';
-    selMonth.value = '';
-    applyFilter();
+  document.getElementById('btnFilterSubmit').addEventListener('click', render);
+  document.getElementById('btnResetFilter').addEventListener('click', () => {
+    yearSelect.value = String(currentYear);
+    semesterSelect.value = '';
+    monthSelect.value = '';
+    load();
   });
-
-  // Initial render
-  applyFilter();
+  [yearSelect, semesterSelect, monthSelect].forEach(select =>
+    select.addEventListener('change', select === yearSelect ? load : render)
+  );
+  load();
 });

@@ -37,14 +37,17 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
             "/api/v1/auth/register",
+            "/api/v1/auth/check-email",
             "/api/v1/auth/login",
             "/api/v1/auth/logout",
             "/api/v1/auth/refresh",
             "/api/v1/auth/verify-email",
             "/api/v1/auth/resend-otp",
             "/api/v1/auth/forgot-password",
+            "/api/v1/auth/temporary-password/resend",
             "/api/v1/auth/verify-reset-otp",
             "/api/v1/auth/reset-password",
+            "/api/v1/public/**",
             "/error"
     };
 

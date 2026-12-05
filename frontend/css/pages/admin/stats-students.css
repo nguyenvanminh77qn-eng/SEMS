@@ -11,3 +11,61 @@
   margin-bottom: 16px;
 }
 
+.student-month-summary {
+  margin-top: 16px;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.student-chart-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin: -4px 0 16px;
+  color: #4B5563;
+  font-size: 13px;
+}
+
+.student-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.student-chart-legend-swatch {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+  border: 1px solid #1F2937;
+}
+
+.student-chart-legend-swatch.registrations {
+  background: #1E70EB;
+  border-color: #1E70EB;
+}
+
+.student-chart-legend-swatch.attended {
+  background: #DCE8FA;
+}
+
+.table-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.table-link:hover {
+  color: var(--color-primary-hover);
+}
+
+.table-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+

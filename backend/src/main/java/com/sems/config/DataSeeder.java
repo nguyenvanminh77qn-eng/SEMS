@@ -55,7 +55,9 @@ public class DataSeeder implements CommandLineRunner {
         createUser("organizer@qnu.edu.vn", "Organizer@123", "Phòng Công tác sinh viên", "Khác", organizer);
         User sv = createUser("4751050247@student.qnu.edu.vn", "Student@123", "Nguyễn Phương", "Nam", student);
         if (sv != null) {
-            studentProfileWriter.insert(sv.getId(), "4751050247", sv.getFullName(), "CNTT K47B", null, null, sv.getEmail());
+            sv.setPhone("0900000000");
+            userRepository.save(sv);
+            studentProfileWriter.insert(sv.getId(), "4751050247", sv.getFullName(), "CNTT K47B", "Công nghệ thông tin", "0900000000", sv.getEmail());
         }
         log.warn("DataSeeder đang bật (app.seed.enabled=true): tài khoản mẫu dùng mật khẩu công khai, không dùng khi triển khai thật");
     }

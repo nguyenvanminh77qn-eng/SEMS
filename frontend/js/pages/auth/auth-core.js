@@ -18,7 +18,7 @@
   var CONFIG = window.SEMS_AUTH_CONFIG = Object.assign({
     apiBase: 'http://' + (location.hostname || 'localhost') + ':8080/api/v1',   // địa chỉ backend
     timeoutMs: 20000,         // quá thời gian này coi như mất kết nối
-    otpResendSec: 60          // chờ 60 giây mới được gửi lại OTP (khớp app.otp.resend-seconds ở backend)
+    otpResendSec: 300         // chờ 300 giây (5 phút) mới được gửi lại OTP (khớp app.otp.resend-seconds ở backend)
   }, window.SEMS_AUTH_CONFIG || {});
 
   // Trang đích sau khi đăng nhập (đường dẫn tính từ pages/auth/): mỗi vai trò vào thẳng trang của mình.
@@ -127,7 +127,7 @@
 
   // Tên trường backend -> id ô nhập trên giao diện
   var F_REGISTER = { email: 'regEmail', password: 'password', fullName: 'fullname', studentCode: 'studentid', className: 'class', facultyName: 'faculty', phone: 'phone' };
-  var F_PROFILE = { fullName: 'fullname', phone: 'phone', className: 'class', facultyName: 'faculty' };
+  var F_PROFILE = { fullName: 'fullname', phone: 'phone', className: 'class', facultyName: 'faculty', studentCode: 'studentid' };
   var F_PASSWORD = { currentPassword: 'old', newPassword: 'new1' };
   var F_RESET = { email: 'email', otp: 'otp', newPassword: 'password' };
   var F_OTP = { otp: 'otp', email: 'email' };
@@ -172,6 +172,13 @@
         startSession(user, !!remember, d);
         return { ok: true, user: user };
       }).catch(netFail);
+    },
+
+    // GET /auth/check-email : email đã đăng ký chưa -> { ok:true, exists } (lỗi mạng/máy chủ: ok:false)
+    checkEmail: function (email) {
+      return rawFetch('GET', '/auth/check-email?email=' + encodeURIComponent(String(email || '').trim())).then(function (r) {
+        return ok2xx(r) && r.body && r.body.result ? { ok: true, exists: !!r.body.result.exists } : { ok: false };
+      }).catch(function () { return { ok: false }; });
     },
 
     // POST /auth/register : tạo tài khoản (chưa đăng nhập được) và gửi OTP xác thực email
@@ -252,6 +259,7 @@
         gender: patch.gender || cur.gender
       };
       if (cur.role === 'student') {
+        body.studentCode = String(patch.studentid != null ? patch.studentid : cur.studentid).trim();
         body.className = patch.cls != null ? patch.cls : cur.cls;
         body.facultyName = patch.faculty != null ? patch.faculty : cur.faculty;
       }
@@ -269,6 +277,95 @@
         if (!ok2xx(r)) return toFail(r, F_PASSWORD);
         if (r.body && r.body.result && r.body.result.accessToken) saveTokens(r.body.result);
         return { ok: true };
+      }).catch(netFail);
+    },
+
+    createAdminAccount: function (d) {
+      var body = {
+        studentCode: String(d.studentCode || '').trim(),
+        fullName: String(d.fullName || '').trim(),
+        facultyName: String(d.facultyName || '').trim(),
+        email: String(d.email || '').trim(),
+        role: d.role
+      };
+      return authRequest('POST', '/admin/users', body).then(function (r) {
+        return ok2xx(r) ? { ok: true, user: r.body.result } : toFail(r, {
+          studentCode: 'addStudentId',
+          fullName: 'addFullName',
+          facultyName: 'addFaculty',
+          email: 'addEmail',
+          role: 'addRole'
+        }, [['Email', 'addEmail'], ['Mã sinh viên', 'addStudentId']]);
+      }).catch(netFail);
+    },
+
+    getAdminAnalytics: function (report, year) {
+      if (['overview', 'events', 'students', 'registrations', 'units'].indexOf(report) === -1) {
+        return Promise.resolve(fail('invalid_request', 'Loại thống kê không hợp lệ.'));
+      }
+      var selectedYear = Number(year);
+      var path = '/admin/analytics/' + report;
+      if (Number.isInteger(selectedYear) && selectedYear >= 2000 && selectedYear <= 2100) {
+        path += '?year=' + selectedYear;
+      }
+      return authRequest('GET', path).then(function (r) {
+        if (!ok2xx(r)) return toFail(r);
+        return { ok: true, data: r.body.result };
+      }).catch(netFail);
+    },
+
+    adminRequest: function (method, path, body) {
+      if (!/^(GET|POST|PUT|PATCH|DELETE)$/.test(method) ||
+          !/^\/admin\/(users|events|news|notifications|training-scores)(\/[A-Za-z0-9-]+)*(?:\?.*)?$/.test(path)) {
+        return Promise.resolve(fail('invalid_request', 'Yêu cầu quản trị không hợp lệ.'));
+      }
+      return authRequest(method, path, body).then(function (r) {
+        if (!ok2xx(r)) return toFail(r);
+        return { ok: true, data: r.body && r.body.result };
+      }).catch(netFail);
+    },
+
+    // API công khai: sự kiện và tin tức dành cho Student
+publicRequest: function (method, path) {
+  if (!/^(GET)$/.test(method) ||
+      !/^\/public\/(events|news)(\/[A-Za-z0-9-]+)*(?:\?.*)?$/.test(path)) {
+    return Promise.resolve(fail('invalid_request', 'Đường dẫn API công khai không hợp lệ.'));
+  }
+
+  return rawFetch(method, path).then(function (r) {
+    if (!ok2xx(r)) return toFail(r);
+    return {
+      ok: true,
+      data: r.body && r.body.result
+    };
+  }).catch(netFail);
+},
+
+// API dành riêng cho Student, sử dụng JWT và tự refresh token
+studentRequest: function (method, path, body) {
+  if (!/^(GET|POST|PATCH|DELETE)$/.test(method) ||
+      !/^\/student\/notifications(?:\/[0-9]+(?:\/read)?|\/read-all)?(?:\?.*)?$/.test(path)) {
+    return Promise.resolve(fail('invalid_request', 'Đường dẫn API sinh viên không hợp lệ.'));
+  }
+
+  return authRequest(method, path, body).then(function (r) {
+    if (!ok2xx(r)) return toFail(r);
+    return {
+      ok: true,
+      data: r.body && r.body.result
+    };
+  }).catch(netFail);
+},
+
+    requestTemporaryPassword: function (email, studentCode) {
+      return rawFetch('POST', '/auth/temporary-password/resend', {
+        email: String(email || '').trim(),
+        studentCode: String(studentCode || '').trim()
+      }).then(function (r) {
+        return ok2xx(r) ? { ok: true } : toFail(r, {
+          email: 'temporaryEmail',
+          studentCode: 'temporaryStudentCode'
+        });
       }).catch(netFail);
     }
   };
@@ -337,12 +434,12 @@
       }).catch(function () { /* bỏ qua */ });
     } catch (e) { /* bỏ qua */ }
   }
-  function logout() {
+  function logout(redirectUrl) {
     var t = getTokens();
     if (t && t.refreshToken) revokeOnServer(t.refreshToken);
     endSession();
     flash('success', 'Bạn đã đăng xuất.');
-    location.href = 'home.html';
+    location.href = redirectUrl || 'home.html';
   }
 
   /* ---------- 4. THÔNG BÁO & HỘP THOẠI ---------- */
@@ -496,7 +593,7 @@
       '</div></div>' +
       navLink('calendar', STUDENT + 'activity-calendar.html', 'Lịch hoạt động', 'Vui lòng đăng nhập để xem lịch hoạt động.') +
       navLink('news', STUDENT + 'news.html', 'Tin tức') +
-      navLink('notices', STUDENT + 'notifications.html', 'Thông báo', 'Vui lòng đăng nhập để xem thông báo.') +
+      navLink('notices', STUDENT + 'notifications.html', 'Thông báo') +
       '</nav><div class="nav-actions">' + actions + '</div></div></header>';
   }
 
@@ -584,5 +681,9 @@
     validatePassword: validatePassword, pwMeter: pwMeter, focusFirstError: focusFirstError
   };
 
-  init();
+    // Cho phép Student sử dụng API mà không khởi tạo lại Header.
+  if (!window.SEMS_AUTH_API_ONLY) {
+    init();
+  }
 })();
+

@@ -17,7 +17,7 @@ const mimeTypes = {
 
 http.createServer((request, response) => {
   const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-  const requestedPath = pathname === '/' ? '/index.html' : pathname;
+  const requestedPath = pathname === '/' ? '/pages/auth/login.html' : pathname;
   const filePath = path.resolve(root, '.' + requestedPath);
 
   if (!filePath.startsWith(path.resolve(root))) {

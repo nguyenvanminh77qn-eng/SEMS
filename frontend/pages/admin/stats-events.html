@@ -19,11 +19,7 @@
       <section class="card filter-card">
         <span class="filter-item-label">Thống kê theo năm</span>
         <div class="filter-item">
-          <select class="form-control filter-select" id="eventYearSelect">
-            <option value="2024">2024</option>
-            <option value="2023" selected>2023</option>
-            <option value="2022">2022</option>
-          </select>
+          <select class="form-control filter-select" id="eventYearSelect"></select>
         </div>
         <div class="filter-item">
           <select class="form-control filter-select" id="eventSemesterSelect">
@@ -57,15 +53,15 @@
       <section class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Tổng số sự kiện</div>
-          <div class="kpi-value" id="kpiTotalEvents">120</div>
+          <div class="kpi-value" id="kpiTotalEvents">0</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Sự kiện đã diễn ra</div>
-          <div class="kpi-value" id="kpiPastEvents">85</div>
+          <div class="kpi-value" id="kpiPastEvents">0</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Sự kiện sắp diễn ra</div>
-          <div class="kpi-value" id="kpiUpcomingEvents">35</div>
+          <div class="kpi-value" id="kpiUpcomingEvents">0</div>
         </div>
       </section>
 
@@ -132,6 +128,7 @@
   <script src="../../js/components/charts.js"></script>
   <script src="../../js/components/modal.js"></script>
   <script src="../../js/config/navigation.js"></script>
+  <script src="../../js/pages/auth/auth-core.js"></script>
   <script src="../../js/components/layout.js"></script>
   <script src="../../js/main.js"></script>
   <script src="../../js/pages/admin/stats-events.js"></script>

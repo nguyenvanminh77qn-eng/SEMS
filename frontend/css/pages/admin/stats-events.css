@@ -22,3 +22,23 @@
   color: var(--color-primary-hover);
 }
 
+.event-status {
+  font-weight: 600;
+}
+
+.event-status-past {
+  color: #15803D;
+}
+
+.event-status-upcoming {
+  color: #A16207;
+}
+
+.event-status-cancelled {
+  color: #B91C1C;
+}
+
+.event-status-ongoing {
+  color: #1D4ED8;
+}
+

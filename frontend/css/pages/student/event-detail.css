@@ -4,7 +4,7 @@
 
 .aside-title { font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 14px; }
 
-.hero { height: 240px; border-radius: var(--radius); display: grid; place-items: center; color: #fff; margin-bottom: 20px; box-shadow: var(--shadow); }
+.hero { height: 240px; border-radius: var(--radius); display: grid; place-items: center; color: #fff; margin-bottom: 20px; box-shadow: var(--shadow); overflow: hidden;}
 
 .hero.t-van-hoa { background: linear-gradient(135deg, #7c4dd8, #c04fa8); }
 
@@ -46,4 +46,11 @@
 
 @media (max-width: 680px) {
   .hero { height: 170px; }
+}
+.hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
 }

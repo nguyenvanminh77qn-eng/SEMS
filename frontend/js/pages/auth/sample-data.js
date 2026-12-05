@@ -113,6 +113,13 @@ window.SEMSData = (function () {
     return d < 0 ? 'Đã diễn ra' : d === 0 ? 'Diễn ra hôm nay' : 'Còn ' + d + ' ngày';
   }
 
-  return { TODAY: TODAY, TYPES: TYPES, SCOPES: SCOPES, FACULTIES: FACULTIES, art: art, events: events, news: news,
+  // Tin tức (khác với thông báo ở trên): lấy cùng bộ bài với trang Tin tức của cổng sinh viên (student/news.html)
+  var articles = [
+    { id: 'n1', cat: 'Học vụ', date: '2026-10-21', unit: 'Phòng Đào tạo', title: 'Lịch thi kết thúc học phần học kỳ I năm học 2026–2027' },
+    { id: 'n2', cat: 'Học bổng', date: '2026-10-19', unit: 'Phòng Công tác sinh viên', title: 'Mở đăng ký xét học bổng khuyến khích học tập học kỳ I' },
+    { id: 'n3', cat: 'Điểm rèn luyện', date: '2026-10-17', unit: 'Phòng Công tác sinh viên', title: 'Hướng dẫn tích lũy điểm rèn luyện qua các sự kiện của trường' },
+    { id: 'n4', cat: 'Sự kiện', date: '2026-10-15', unit: 'Đoàn Thanh niên', title: 'Giao lưu các câu lạc bộ: cơ hội kết nối dành cho tân sinh viên' }
+  ];
+  return { TODAY: TODAY, articles: articles, TYPES: TYPES, SCOPES: SCOPES, FACULTIES: FACULTIES, art: art, events: events, news: news,
            parse: parse, fmt: fmt, weekday: weekday, daysFrom: daysFrom, phase: phase, status: status, countdown: countdown };
 })();

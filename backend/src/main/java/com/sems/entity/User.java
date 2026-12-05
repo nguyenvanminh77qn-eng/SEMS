@@ -43,6 +43,9 @@ public class User {
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified;
 
+    @Column(name = "temporary_password_expires_at")
+    private LocalDateTime temporaryPasswordExpiresAt;
+
     @Column(name = "failed_login_count", nullable = false)
     private int failedLoginCount;
 
@@ -87,6 +90,10 @@ public class User {
     public void setStatus(String status) { this.status = status; }
     public boolean isEmailVerified() { return emailVerified; }
     public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
+    public LocalDateTime getTemporaryPasswordExpiresAt() { return temporaryPasswordExpiresAt; }
+    public void setTemporaryPasswordExpiresAt(LocalDateTime temporaryPasswordExpiresAt) {
+        this.temporaryPasswordExpiresAt = temporaryPasswordExpiresAt;
+    }
     public int getFailedLoginCount() { return failedLoginCount; }
     public void setFailedLoginCount(int failedLoginCount) { this.failedLoginCount = failedLoginCount; }
     public LocalDateTime getLockedUntil() { return lockedUntil; }

@@ -5,7 +5,7 @@
 --
 -- Luu y:
 -- 1. Script tao moi database `sems_db` neu chua ton tai.
--- 2. Neu database da ton tai, script KHONG xoa du lieu cu.
+-- 2. Script khong xoa database; chi phan seed demo tuy chon thay the du lieu demo cu.
 -- 3. Cac cot/quan he duoc tong hop tu thiet ke cua nhom va cac
 --    diem da thong nhat: moi event co 1 Organizer; notifications
 --    luu theo tung nguoi nhan; attendance_records la nguon diem danh.
@@ -17,6 +17,9 @@ CREATE DATABASE IF NOT EXISTS sems_db
   COLLATE utf8mb4_unicode_ci;
 
 USE sems_db;
+
+-- Set to TRUE only for a local development database after the backend
+-- has created the Admin and Organizer seed accounts.
 
 -- ------------------------------------------------------------
 -- 1. USERS & AUTHENTICATION
@@ -32,6 +35,7 @@ CREATE TABLE IF NOT EXISTS users (
     avatar_url VARCHAR(255) NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    temporary_password_expires_at DATETIME NULL,
     failed_login_count INT NOT NULL DEFAULT 0,
     locked_until DATETIME NULL,
     last_login_at DATETIME NULL,
@@ -137,6 +141,7 @@ CREATE TABLE IF NOT EXISTS events (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     cover_text VARCHAR(100) NULL,
+    cover_data MEDIUMTEXT NULL,
     description TEXT NULL,
     location VARCHAR(255) NULL,
     organizer_unit VARCHAR(150) NULL,
@@ -145,6 +150,7 @@ CREATE TABLE IF NOT EXISTS events (
     end_time DATETIME NOT NULL,
     max_participants INT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+    status_reason VARCHAR(255) NULL,
     created_by INT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -295,8 +301,22 @@ CREATE TABLE IF NOT EXISTS event_attendance_reports (
 -- event_id is NULL for general notifications not tied to an event.
 -- ------------------------------------------------------------
 
+CREATE TABLE IF NOT EXISTS admin_notification_batches (
+    id CHAR(36) PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    content VARCHAR(500) NOT NULL,
+    target_label VARCHAR(50) NOT NULL,
+    scope_label VARCHAR(150) NOT NULL,
+    sender_id INT NOT NULL,
+    sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_notification_batches_sender
+        FOREIGN KEY (sender_id) REFERENCES users(id)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS notifications (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    batch_id CHAR(36) NULL,
     user_id INT NOT NULL,
     event_id INT NULL,
     created_by INT NULL,
@@ -309,6 +329,9 @@ CREATE TABLE IF NOT EXISTS notifications (
     CONSTRAINT fk_notifications_recipient
         FOREIGN KEY (user_id) REFERENCES users(id)
         ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_notifications_batch
+        FOREIGN KEY (batch_id) REFERENCES admin_notification_batches(id)
+        ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_notifications_event
         FOREIGN KEY (event_id) REFERENCES events(id)
         ON DELETE SET NULL ON UPDATE CASCADE,
@@ -317,11 +340,157 @@ CREATE TABLE IF NOT EXISTS notifications (
         ON DELETE SET NULL ON UPDATE CASCADE,
     INDEX idx_notifications_user_created (user_id, created_at),
     INDEX idx_notifications_user_unread (user_id, is_read),
-    INDEX idx_notifications_event (event_id)
+    INDEX idx_notifications_event (event_id),
+    INDEX idx_notifications_batch (batch_id)
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
--- 9. INITIAL ROLES
+-- 9. NEWS AND TRAINING-SCORE RECORDS
+-- ------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS admin_news (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    cover_data MEDIUMTEXT NULL,
+    author_id INT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_admin_news_author
+        FOREIGN KEY (author_id) REFERENCES users(id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    INDEX idx_admin_news_created (created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS training_scores (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    school_year VARCHAR(9) NOT NULL,
+    semester VARCHAR(20) NOT NULL,
+    score DECIMAL(5,2) NOT NULL,
+    rank_name VARCHAR(30) NOT NULL,
+    eligible BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT uq_training_scores_period UNIQUE (student_id, school_year, semester),
+    CONSTRAINT fk_training_scores_student
+        FOREIGN KEY (student_id) REFERENCES students(id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT chk_training_scores_score CHECK (score BETWEEN 0 AND 100),
+    INDEX idx_training_scores_period (school_year, semester)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS training_score_activities (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    training_score_id INT NOT NULL,
+    event_id INT NULL,
+    activity_name VARCHAR(255) NOT NULL,
+    organizer VARCHAR(150) NULL,
+    points DECIMAL(5,2) NOT NULL DEFAULT 0,
+    occurred_at DATETIME NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_training_score_activities_score
+        FOREIGN KEY (training_score_id) REFERENCES training_scores(id)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_training_score_activities_event
+        FOREIGN KEY (event_id) REFERENCES events(id)
+        ON DELETE SET NULL ON UPDATE CASCADE,
+    INDEX idx_training_score_activities_score (training_score_id)
+) ENGINE=InnoDB;
+
+-- ------------------------------------------------------------
+-- 10. COMPATIBILITY MIGRATIONS
+-- Add schema objects to existing databases without duplicating them.
+-- ------------------------------------------------------------
+
+SELECT COUNT(*) INTO @sems_column_exists
+FROM information_schema.columns
+WHERE table_schema = DATABASE()
+  AND table_name = 'users'
+  AND column_name = 'temporary_password_expires_at';
+SET @sems_ddl = IF(
+    @sems_column_exists = 0,
+    'ALTER TABLE users ADD COLUMN temporary_password_expires_at DATETIME NULL',
+    'SELECT 1'
+);
+PREPARE sems_stmt FROM @sems_ddl;
+EXECUTE sems_stmt;
+DEALLOCATE PREPARE sems_stmt;
+
+SELECT COUNT(*) INTO @sems_column_exists
+FROM information_schema.columns
+WHERE table_schema = DATABASE()
+  AND table_name = 'events'
+  AND column_name = 'cover_data';
+SET @sems_ddl = IF(
+    @sems_column_exists = 0,
+    'ALTER TABLE events ADD COLUMN cover_data MEDIUMTEXT NULL',
+    'SELECT 1'
+);
+PREPARE sems_stmt FROM @sems_ddl;
+EXECUTE sems_stmt;
+DEALLOCATE PREPARE sems_stmt;
+
+SELECT COUNT(*) INTO @sems_column_exists
+FROM information_schema.columns
+WHERE table_schema = DATABASE()
+  AND table_name = 'events'
+  AND column_name = 'status_reason';
+SET @sems_ddl = IF(
+    @sems_column_exists = 0,
+    'ALTER TABLE events ADD COLUMN status_reason VARCHAR(255) NULL',
+    'SELECT 1'
+);
+PREPARE sems_stmt FROM @sems_ddl;
+EXECUTE sems_stmt;
+DEALLOCATE PREPARE sems_stmt;
+
+SELECT COUNT(*) INTO @sems_column_exists
+FROM information_schema.columns
+WHERE table_schema = DATABASE()
+  AND table_name = 'notifications'
+  AND column_name = 'batch_id';
+SET @sems_ddl = IF(
+    @sems_column_exists = 0,
+    'ALTER TABLE notifications ADD COLUMN batch_id CHAR(36) NULL',
+    'SELECT 1'
+);
+PREPARE sems_stmt FROM @sems_ddl;
+EXECUTE sems_stmt;
+DEALLOCATE PREPARE sems_stmt;
+
+SELECT COUNT(*) INTO @sems_constraint_exists
+FROM information_schema.table_constraints
+WHERE constraint_schema = DATABASE()
+  AND table_name = 'notifications'
+  AND constraint_name = 'fk_notifications_batch';
+SET @sems_ddl = IF(
+    @sems_constraint_exists = 0,
+    'ALTER TABLE notifications ADD CONSTRAINT fk_notifications_batch
+     FOREIGN KEY (batch_id) REFERENCES admin_notification_batches(id)
+     ON DELETE SET NULL ON UPDATE CASCADE',
+    'SELECT 1'
+);
+PREPARE sems_stmt FROM @sems_ddl;
+EXECUTE sems_stmt;
+DEALLOCATE PREPARE sems_stmt;
+
+SELECT COUNT(*) INTO @sems_index_exists
+FROM information_schema.statistics
+WHERE table_schema = DATABASE()
+  AND table_name = 'notifications'
+  AND index_name = 'idx_notifications_batch';
+SET @sems_ddl = IF(
+    @sems_index_exists = 0,
+    'CREATE INDEX idx_notifications_batch ON notifications(batch_id)',
+    'SELECT 1'
+);
+PREPARE sems_stmt FROM @sems_ddl;
+EXECUTE sems_stmt;
+DEALLOCATE PREPARE sems_stmt;
+
+-- ------------------------------------------------------------
+-- 11. INITIAL ROLES
 -- Remove this section if the team wants to seed roles separately.
 -- ------------------------------------------------------------
 
@@ -330,6 +499,5 @@ INSERT IGNORE INTO roles (name) VALUES
 ('STUDENT'),
 ('ORGANIZER');
 
--- ============================================================
 -- END
 -- ============================================================

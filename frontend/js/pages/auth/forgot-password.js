@@ -16,7 +16,6 @@
     $(id).addEventListener('input', function () { err(id, ''); });
   });
 
-  A.pwMeter($('password'));
 
   // Quay lại: bước 2 -> bước 1; bước 1 -> trang đăng nhập
   $('back').addEventListener('click', function (e) { if (cur === 'step2') { e.preventDefault(); show('step1'); } });

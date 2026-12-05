@@ -4,6 +4,7 @@
   var me = A.currentUser();          // trang này có data-guard="auth" nên chắc chắn đã đăng nhập
   if (!me) return;
   var busy = false;
+  $('profileClose').href = A.roleHome(me);
 
   function err(id, msg) { var e = $('e-' + id); if (e) e.textContent = msg || ''; $(id).classList.toggle('bad', !!msg); $(id).setAttribute('aria-invalid', msg ? 'true' : 'false'); return !msg; }
   function clearErrors(form) {
@@ -144,7 +145,7 @@
     var sid = $('studentid').value.trim(), ph = $('phone').value.replace(/\s/g, '');
     var ok = [
       err('fullname', $('fullname').value.trim() ? '' : 'Nhập họ và tên'),
-      err('studentid', !sid || /^\d+$/.test(sid) ? '' : 'Mã sinh viên chỉ gồm chữ số'),
+      err('studentid', me.role !== 'student' ? '' : !sid ? 'Nhập mã sinh viên' : !/^\d+$/.test(sid) ? 'Mã sinh viên chỉ gồm chữ số' : sid.length > 20 ? 'Mã sinh viên tối đa 20 chữ số' : ''),
       err('phone', !ph || /^0\d{9}$/.test(ph) ? '' : 'Nhập 10 số, bắt đầu bằng 0'),
       err('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').value.trim()) ? '' : 'Email chưa đúng định dạng')
     ].every(Boolean);
@@ -214,4 +215,14 @@
 
   fillForm();
   fillSide();
+  A.api.me().then(function (res) {
+    if (!res.ok) {
+      A.toast('error', res.message || 'Không thể tải thông tin tài khoản mới nhất.');
+      return;
+    }
+    if (res.user.id !== me.id) return;
+    me = res.user;
+    fillForm();
+    fillSide();
+  });
 })();

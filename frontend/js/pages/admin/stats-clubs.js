@@ -1,157 +1,170 @@
-/**
- * LOGIC THỐNG KÊ CLB/ĐƠN VỊ (MH-28)
- * Lọc thời gian thực & Xem thêm mượt mà KHÔNG giật khung hình
- */
-
-const CLUBS_YEAR_DATA = {
-  '2023': {
-    kpi: { count: '150', events: '750', students: '12,500' },
-    top5: [
-      { label: 'CLB Tình nguyện Xanh', value: 1200 },
-      { label: 'Đội Văn nghệ Sinh viên', value: 950 },
-      { label: 'CLB Tin học', value: 880 },
-      { label: 'Hội Sinh viên', value: 720 },
-      { label: 'CLB Tiếng Anh', value: 650 }
-    ],
-    ranking: [
-      { rank: 1, name: 'CLB Tình nguyện Xanh', events: 25, students: 1200, rate: '85%' },
-      { rank: 2, name: 'Đội Văn nghệ Sinh viên', events: 18, students: 950, rate: '78%' },
-      { rank: 3, name: 'CLB Tin học', events: 20, students: 880, rate: '75%' },
-      { rank: 4, name: 'Hội Sinh viên', events: 15, students: 720, rate: '70%' },
-      { rank: 5, name: 'CLB Tiếng Anh', events: 22, students: 650, rate: '68%' },
-      { rank: 6, name: 'CLB Kỹ năng mềm', events: 14, students: 580, rate: '65%' },
-      { rank: 7, name: 'CLB Sách & Hành động', events: 12, students: 520, rate: '64%' },
-      { rank: 8, name: 'CLB Thể thao & Cầu lông', events: 16, students: 490, rate: '62%' },
-      { rank: 9, name: 'CLB Robot & Tự động hóa', events: 10, students: 430, rate: '60%' },
-      { rank: 10, name: 'Đội Công tác Xã hội', events: 11, students: 390, rate: '58%' },
-      { rank: 11, name: 'CLB Guitar & Âm nhạc', events: 9, students: 350, rate: '56%' },
-      { rank: 12, name: 'CLB Nhiếp ảnh & Truyền thông', events: 8, students: 310, rate: '55%' },
-      { rank: 13, name: 'CLB Môi trường Xanh', events: 7, students: 280, rate: '53%' },
-      { rank: 14, name: 'CLB Bóng rổ Sinh viên', events: 6, students: 240, rate: '50%' },
-      { rank: 15, name: 'CLB Hóa học Trẻ', events: 5, students: 190, rate: '48%' }
-    ]
-  },
-  '2024': {
-    kpi: { count: '168', events: '890', students: '15,200' },
-    top5: [
-      { label: 'CLB Tin học', value: 1350 },
-      { label: 'CLB Tình nguyện Xanh', value: 1280 },
-      { label: 'Đội Văn nghệ Sinh viên', value: 1100 },
-      { label: 'CLB Robot & AI', value: 920 },
-      { label: 'Hội Sinh viên', value: 850 }
-    ],
-    ranking: [
-      { rank: 1, name: 'CLB Tin học', events: 30, students: 1350, rate: '92%' },
-      { rank: 2, name: 'CLB Tình nguyện Xanh', events: 28, students: 1280, rate: '88%' },
-      { rank: 3, name: 'Đội Văn nghệ Sinh viên', events: 22, students: 1100, rate: '82%' },
-      { rank: 4, name: 'CLB Robot & AI', events: 20, students: 920, rate: '80%' },
-      { rank: 5, name: 'Hội Sinh viên', events: 18, students: 850, rate: '76%' },
-      { rank: 6, name: 'CLB Tiếng Anh', events: 24, students: 810, rate: '74%' },
-      { rank: 7, name: 'CLB Khởi nghiệp Trẻ', events: 15, students: 640, rate: '70%' },
-      { rank: 8, name: 'CLB Thể thao', events: 18, students: 580, rate: '68%' }
-    ]
-  },
-  '2022': {
-    kpi: { count: '135', events: '620', students: '10,100' },
-    top5: [
-      { label: 'Đội Văn nghệ Sinh viên', value: 1050 },
-      { label: 'CLB Tình nguyện Xanh', value: 980 },
-      { label: 'Hội Sinh viên', value: 750 },
-      { label: 'CLB Tiếng Anh', value: 620 },
-      { label: 'CLB Tin học', value: 580 }
-    ],
-    ranking: [
-      { rank: 1, name: 'Đội Văn nghệ Sinh viên', events: 20, students: 1050, rate: '80%' },
-      { rank: 2, name: 'CLB Tình nguyện Xanh', events: 22, students: 980, rate: '79%' },
-      { rank: 3, name: 'Hội Sinh viên', events: 14, students: 750, rate: '72%' },
-      { rank: 4, name: 'CLB Tiếng Anh', events: 18, students: 620, rate: '66%' },
-      { rank: 5, name: 'CLB Tin học', events: 15, students: 580, rate: '64%' }
-    ]
-  }
-};
-
 document.addEventListener('DOMContentLoaded', () => {
-  const selYear = document.getElementById('clubYearSelect');
-  const selSemester = document.getElementById('clubSemesterSelect');
-  const selMonth = document.getElementById('clubMonthSelect');
-  const btnFilter = document.getElementById('btnFilterSubmit');
-  const btnReset = document.getElementById('btnResetFilter');
-
-  const kpiCount = document.getElementById('kpiClubsCount');
-  const kpiEvents = document.getElementById('kpiClubsEvents');
-  const kpiStudents = document.getElementById('kpiClubsStudents');
-
+  const yearSelect = document.getElementById('clubYearSelect');
+  const semesterSelect = document.getElementById('clubSemesterSelect');
+  const monthSelect = document.getElementById('clubMonthSelect');
   const tbody = document.getElementById('clubsRankingTableBody');
-  const btnShowMore = document.getElementById('btnShowMore');
+  const showMore = document.getElementById('btnShowMore');
+  let events = [];
+  let currentRanked = [];
+  let visibleCount = 5;
+  const currentYear = new Date().getFullYear();
+  Array.from({ length: 5 }, (_, offset) => currentYear - offset)
+    .forEach(year => yearSelect.add(new Option(String(year), String(year))));
 
-  let currentClubs = [];
-  let renderedCount = 0;
-  const STEP = 5;
-
-  function createRowElement(club) {
-    const tr = document.createElement('tr');
-    tr.className = 'table-row-new';
-    tr.innerHTML = `
-      <td>${club.rank}</td>
-      <td>${club.name}</td>
-      <td>${club.events}</td>
-      <td>${club.students}</td>
-      <td>${club.rate}</td>
-    `;
-    return tr;
+  function filteredEvents() {
+    const semester = semesterSelect.value;
+    const month = Number(monthSelect.value);
+    return events.filter(event => {
+      const eventMonth = new Date(event.event_start).getMonth() + 1;
+      return Number.isInteger(eventMonth) &&
+        (!month || eventMonth === month) &&
+        (!semester || (semester === '1' ? eventMonth <= 6 : eventMonth > 6));
+    });
   }
 
-  function applyFilter() {
-    const year = selYear.value || '2023';
-    const dataYear = CLUBS_YEAR_DATA[year] || CLUBS_YEAR_DATA['2023'];
-
-    kpiCount.textContent = dataYear.kpi.count;
-    kpiEvents.textContent = dataYear.kpi.events;
-    kpiStudents.textContent = dataYear.kpi.students;
-
-    // Render animated horizontal bar chart
-    SEMSCharts.renderHorizontalBarChart('clubsParticipationChart', {
-      data: dataYear.top5,
-      maxVal: 1400
+  function rankedUnits() {
+    const grouped = new Map();
+    filteredEvents().forEach(event => {
+      const name = event.organizer || 'Chưa phân đơn vị';
+      if (!grouped.has(name)) {
+        grouped.set(name, { name, events: [], registrations: 0, attended: 0 });
+      }
+      const unit = grouped.get(name);
+      unit.events.push(event);
+      unit.registrations += Number(event.registrations || 0);
+      unit.attended += Number(event.attended || 0);
     });
 
-    currentClubs = dataYear.ranking;
-    tbody.innerHTML = '';
-    renderedCount = 0;
-    loadMore();
+    const units = Array.from(grouped.values());
+    const maxAttended = Math.max(0, ...units.map(unit => unit.attended));
+    units.forEach(unit => {
+      unit.rate = unit.registrations ? unit.attended / unit.registrations * 100 : 0;
+      const attendanceScore = maxAttended ? unit.attended / maxAttended : 0;
+      unit.rankingScore = Math.sqrt(attendanceScore * unit.rate / 100);
+    });
+    return units.sort((left, right) =>
+      right.rankingScore - left.rankingScore ||
+      right.attended - left.attended ||
+      right.rate - left.rate ||
+      left.name.localeCompare(right.name, 'vi')
+    );
   }
 
-  function loadMore() {
-    const nextBatch = currentClubs.slice(renderedCount, renderedCount + STEP);
-    nextBatch.forEach(item => {
-      tbody.appendChild(createRowElement(item));
-    });
-    renderedCount += nextBatch.length;
+  function render() {
+    currentRanked = rankedUnits();
+    const attended = currentRanked.reduce((sum, unit) => sum + unit.attended, 0);
+    document.getElementById('kpiClubsCount').textContent = String(currentRanked.length);
+    document.getElementById('kpiClubsEvents').textContent =
+      String(currentRanked.reduce((sum, unit) => sum + unit.events.length, 0));
+    document.getElementById('kpiClubsStudents').textContent = String(attended);
 
-    if (renderedCount >= currentClubs.length) {
-      btnShowMore.textContent = `Đã hiển thị tất cả (${currentClubs.length}/${currentClubs.length})`;
-      btnShowMore.disabled = true;
-      btnShowMore.style.opacity = '0.7';
-    } else {
-      btnShowMore.textContent = 'Xem thêm';
-      btnShowMore.disabled = false;
-      btnShowMore.style.opacity = '1';
+    const topFive = currentRanked.slice(0, 5);
+    SEMSCharts.renderDualHorizontalBarChart('clubsParticipationChart', {
+      data: topFive.map(unit => ({
+        label: unit.name,
+        participants: unit.attended,
+        rate: unit.rate
+      })),
+      maxParticipants: Math.max(1, ...topFive.map(unit => unit.attended))
+    });
+
+    renderRanking();
+  }
+
+  function renderRanking() {
+    tbody.replaceChildren();
+    currentRanked.slice(0, visibleCount).forEach((unit, index) => {
+      const row = document.createElement('tr');
+      [
+        index + 1,
+        unit.name,
+        unit.events.length,
+        unit.registrations,
+        unit.attended,
+        `${unit.rate.toFixed(1)}%`
+      ].forEach(value => {
+        const cell = document.createElement('td');
+        cell.textContent = String(value == null ? '' : value);
+        row.appendChild(cell);
+      });
+      const actionCell = document.createElement('td');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'table-link';
+      button.textContent = 'Xem chi tiết';
+      button.addEventListener('click', () => openUnitDetail(unit));
+      actionCell.appendChild(button);
+      row.appendChild(actionCell);
+      tbody.appendChild(row);
+    });
+
+    if (!currentRanked.length) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 7;
+      cell.textContent = 'Chưa có dữ liệu đơn vị/CLB trong khoảng thời gian này.';
+      cell.style.textAlign = 'center';
+      row.appendChild(cell);
+      tbody.appendChild(row);
     }
+    showMore.disabled = visibleCount >= currentRanked.length;
+    showMore.textContent = visibleCount < currentRanked.length ? 'Xem thêm'
+      : `Đã hiển thị tất cả (${currentRanked.length}/${currentRanked.length})`;
   }
 
-  btnShowMore.addEventListener('click', loadMore);
-  btnFilter.addEventListener('click', applyFilter);
-  selYear.addEventListener('change', applyFilter);
-  selSemester.addEventListener('change', applyFilter);
-  selMonth.addEventListener('change', applyFilter);
+  function openUnitDetail(unit) {
+    document.getElementById('clubDetailTitle').textContent =
+      `${unit.name} - ${unit.events.length} sự kiện`;
+    document.getElementById('clubDetailSummary').textContent =
+      `Tổng kết: ${unit.registrations} lượt đăng ký, ${unit.attended} lượt tham gia, tỷ lệ tham gia ${unit.rate.toFixed(1)}%.`;
+    const detailBody = document.getElementById('clubDetailEventsTableBody');
+    detailBody.replaceChildren();
+    unit.events.forEach(event => {
+      const registrations = Number(event.registrations || 0);
+      const attended = Number(event.attended || 0);
+      const rate = registrations ? attended / registrations * 100 : 0;
+      const row = document.createElement('tr');
+      [
+        event.name,
+        new Date(event.event_start).toLocaleDateString('vi-VN'),
+        registrations,
+        attended,
+        `${rate.toFixed(1)}%`
+      ].forEach(value => {
+        const cell = document.createElement('td');
+        cell.textContent = String(value == null ? '' : value);
+        row.appendChild(cell);
+      });
+      detailBody.appendChild(row);
+    });
+    openModal('modalClubDetail');
+  }
 
-  btnReset.addEventListener('click', () => {
-    selYear.value = '2023';
-    selSemester.value = '';
-    selMonth.value = '';
-    applyFilter();
+  function load() {
+    window.SEMSAuth.api.getAdminAnalytics('units', Number(yearSelect.value)).then(result => {
+      if (!result.ok) {
+        window.SEMSAuth.toast('error', result.message);
+        events = [];
+      } else {
+        events = result.data.events || [];
+      }
+      visibleCount = 5;
+      render();
+    });
+  }
+
+  document.getElementById('btnFilterSubmit').addEventListener('click', render);
+  document.getElementById('btnResetFilter').addEventListener('click', () => {
+    yearSelect.value = String(currentYear);
+    semesterSelect.value = '';
+    monthSelect.value = '';
+    load();
   });
-
-  // Initial load
-  applyFilter();
+  [semesterSelect, monthSelect].forEach(select => select.addEventListener('change', render));
+  yearSelect.addEventListener('change', load);
+  showMore.addEventListener('click', () => {
+    visibleCount += 5;
+    renderRanking();
+  });
+  load();
 });
