@@ -1,23 +1,50 @@
-/* MH-07 - Thông báo của tôi */
+/* MH-07 - Thông báo của tôi
+   Dữ liệu lấy từ API: GET /api/v1/student/notifications (bảng notifications do Admin gửi).
+   Đánh dấu đã đọc: PATCH /student/notifications/{id}/read và /student/notifications/read-all. */
 (function () {
-  const { notifications, esc } = window.QN;
+  const esc = window.QN.esc;
   const PER_PAGE = 5;
-  const KEY = "qn_read_notices";
 
   const listEl = document.getElementById("noticeList");
   const pagEl = document.getElementById("pagination");
   const infoEl = document.getElementById("unreadInfo");
   const markAllBtn = document.getElementById("markAll");
 
-  let page = 1;
+  const CAT = { ADMIN_NOTICE: "Thông báo", EVENT: "Sự kiện", ATTENDANCE: "Điểm danh", TRAINING_SCORE: "Điểm rèn luyện" };
 
-  // Trạng thái đã đọc lưu trong localStorage để tải lại trang vẫn còn
-  let readIds = [];
-  try { readIds = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { readIds = []; }
-  const saveRead = () => { try { localStorage.setItem(KEY, JSON.stringify(readIds)); } catch (e) { /* bỏ qua */ } };
-  const isUnread = (n) => n.unread && readIds.indexOf(n.id) === -1;
+  let page = 1;
+  let notifications = [];
+
+  const pad = (n) => String(n).padStart(2, "0");
+  function fmtDate(v) {
+    const d = new Date(v);
+    return isNaN(d) ? "" : pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+  }
+  function mapItem(x) {
+    return {
+      id: Number(x.id),
+      cat: CAT[x.type] || "Thông báo",
+      date: fmtDate(x.createdAt),
+      unit: x.sender || "Quản trị hệ thống",
+      title: x.title || "",
+      sum: x.content || "",
+      unread: !(x.isRead === true || x.isRead === 1),
+    };
+  }
+  const isUnread = (n) => n.unread;
+
+  function setMessage(html) {
+    listEl.innerHTML = html;
+    pagEl.innerHTML = "";
+    markAllBtn.disabled = true;
+  }
 
   function render() {
+    if (!notifications.length) {
+      infoEl.textContent = "Bạn chưa có thông báo nào.";
+      setMessage('<div class="card empty"><strong>Chưa có thông báo</strong></div>');
+      return;
+    }
     const totalPages = Math.ceil(notifications.length / PER_PAGE);
     page = Math.min(Math.max(page, 1), totalPages);
     const items = notifications.slice((page - 1) * PER_PAGE, page * PER_PAGE);
@@ -36,7 +63,6 @@
       );
     }).join("");
 
-    // Phân trang
     let html = '<button class="page-btn" data-page="' + (page - 1) + '" aria-label="Trang trước"' + (page === 1 ? " disabled" : "") + ">&lsaquo;</button>";
     for (let i = 1; i <= totalPages; i++) {
       html += '<button class="page-btn" data-page="' + i + '"' + (i === page ? ' aria-current="page"' : "") + ">" + i + "</button>";
@@ -57,21 +83,46 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  // Nhấn "Xem chi tiết" -> đánh dấu thông báo đó là đã đọc
+  // Nhấn "Xem chi tiết" -> đánh dấu đã đọc trên server (trang chi tiết cũng tự đánh dấu)
   listEl.addEventListener("click", (e) => {
     const link = e.target.closest("a[data-id]");
     if (!link) return;
     const id = Number(link.dataset.id);
-    if (readIds.indexOf(id) === -1) { readIds.push(id); saveRead(); }
-    setTimeout(render, 0);
+    const n = notifications.find((x) => x.id === id);
+    if (n && n.unread) {
+      n.unread = false;
+      window.SEMSAuth.api.studentRequest("PATCH", "/student/notifications/" + id + "/read");
+    }
   });
 
   markAllBtn.addEventListener("click", () => {
-    notifications.forEach((n) => { if (readIds.indexOf(n.id) === -1) readIds.push(n.id); });
-    saveRead();
-    render();
-    window.QNUI.toast("Đã đánh dấu tất cả thông báo là đã đọc.");
+    markAllBtn.disabled = true;
+    window.SEMSAuth.api.studentRequest("PATCH", "/student/notifications/read-all").then((r) => {
+      if (!r.ok) { window.QNUI.toast(r.message || "Không thể cập nhật thông báo."); render(); return; }
+      notifications.forEach((n) => { n.unread = false; });
+      render();
+      window.QNUI.toast("Đã đánh dấu tất cả thông báo là đã đọc.");
+    });
   });
 
-  render();
+  function load() {
+    if (!window.QNUI.isLoggedIn()) {
+      infoEl.textContent = "";
+      setMessage(window.QNUI.gate("Bạn cần đăng nhập", "Vui lòng đăng nhập để xem thông báo của bạn."));
+      return;
+    }
+    setMessage('<div class="card empty"><strong>Đang tải thông báo…</strong></div>');
+    window.SEMSAuth.api.studentRequest("GET", "/student/notifications").then((r) => {
+      if (!r.ok) {
+        infoEl.textContent = "";
+        setMessage('<div class="card empty"><strong>' + esc(r.message || "Không thể tải thông báo.") + "</strong></div>");
+        return;
+      }
+      const items = (r.data && r.data.items) || [];
+      notifications = items.map(mapItem);
+      render();
+    });
+  }
+
+  load();
 })();
