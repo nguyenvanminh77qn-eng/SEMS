@@ -14,6 +14,8 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
 
     long countByEvent_IdAndStatus(Integer eventId, String status);
 
+    Optional<EventRegistration> findFirstByStudentIdAndEvent_IdAndStatus(Integer studentId, Integer eventId, String status);
+
     Optional<EventRegistration> findByIdAndStudentId(Integer id, Integer studentId);
 
     @Query("""

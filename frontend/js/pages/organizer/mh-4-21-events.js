@@ -67,7 +67,7 @@ function renderEvents() {
                 <article class="event-card"
                     onclick="openEventDetail('${event.id}')">
 
-                    <div class="event-cover"
+                    <div class="event-cover ${coverImg ? 'has-image' : ''}"
                         style="${coverImg ? `background-image:url('${coverImg}');background-size:cover;background-position:center;` : ''}">
                         ${coverImg ? '' : `<span class="cover-text">${event.coverText}</span>`}
                         <span class="status-badge ${getStatusClass(event.status)}">
@@ -82,8 +82,8 @@ function renderEvents() {
                         <div class="event-info">
                             <span class="info-icon">▦</span>
                             <span>
-                                ${event.date} |
-                                ${event.start} - ${event.end}
+                                ${event.start} ${event.date} –
+                                ${event.end} ${event.endDate}
                             </span>
                         </div>
 
@@ -173,7 +173,7 @@ function openEventDetail(eventId) {
         currentEvent.description;
 
     document.getElementById("detailTime").textContent =
-        `${currentEvent.date} | ${currentEvent.start} - ${currentEvent.end}`;
+                `${currentEvent.start} ${currentEvent.date} – ${currentEvent.end} ${currentEvent.endDate}`;
 
     document.getElementById("detailLocation").textContent =
         currentEvent.location;
@@ -227,6 +227,7 @@ function openEventDetail(eventId) {
     const coverImg = currentEvent.image || currentEvent.imageUrl || "";
 
     if (detailCover && detailCoverText) {
+        detailCover.classList.toggle("has-image", Boolean(coverImg));
         if (coverImg) {
             detailCover.style.backgroundImage = `url('${coverImg}')`;
             detailCover.style.backgroundSize = "cover";
