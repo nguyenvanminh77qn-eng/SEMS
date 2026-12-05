@@ -344,6 +344,24 @@ const eventsReady = (async function () {
     location.href = AUTH + "login.html";
   }
 
+  // Hộp thoại "Bạn cần đăng nhập" - dùng chung với trang auth (SEMSAuth.requireLogin trong auth-core.js).
+  // href: liên kết khách vừa bấm (tương đối trong pages/student/); đăng nhập xong sẽ quay lại đúng trang đó.
+  function requireLogin(msg, href) {
+    const target = /^[\w-]+\.html(\?[\w=&%.-]*)?(#[\w-]*)?$/.test(href || "") ? "../student/" + href : null;
+    if (window.SEMSAuth && window.SEMSAuth.requireLogin) window.SEMSAuth.requireLogin(msg, target);
+    else goLogin();
+  }
+
+  // Trang khai báo <body data-guard="auth"> thì khách phải đăng nhập mới được xem (giống trang auth).
+  // Khách mở thẳng đường dẫn -> chuyển sang trang đăng nhập, đăng nhập xong quay lại đúng trang này.
+  function guardPage() {
+    if (document.body.getAttribute("data-guard") !== "auth" || isLoggedIn()) return false;
+    document.documentElement.style.visibility = "hidden";
+    try { sessionStorage.setItem("sems_flash", JSON.stringify({ type: "info", message: "Vui lòng đăng nhập để tiếp tục." })); } catch (e) { /* bỏ qua */ }
+    goLogin();
+    return true;
+  }
+
   function logout() {
     try {
       localStorage.removeItem("sems_session"); sessionStorage.removeItem("sems_session");
@@ -365,11 +383,13 @@ const eventsReady = (async function () {
 
   function headerHTML(active) {
     const eventsActive = ["events", "my-events", "register"].indexOf(active) > -1;
-    const a = (key, href, text) =>
-      '<a class="nav-link' + (active === key ? " is-active" : "") + '" href="' + href + '"' + (active === key ? ' aria-current="page"' : "") + ">" + text + "</a>";
-    const m = (key, href, text) =>
-      '<a href="' + href + '"' + (active === key ? ' class="is-active" aria-current="page"' : "") + ">" + text + "</a>";
     const u = currentUser();
+    // Khách bấm vào mục có data-gate sẽ thấy hộp thoại "Bạn cần đăng nhập" (giống header trang auth)
+    const gate = (msg) => (u ? "" : ' data-gate="' + esc(msg) + '"');
+    const a = (key, href, text, msg) =>
+      '<a class="nav-link' + (active === key ? " is-active" : "") + '" href="' + href + '"' + (active === key ? ' aria-current="page"' : "") + (msg ? gate(msg) : "") + ">" + text + "</a>";
+    const m = (key, href, text, msg) =>
+      '<a href="' + href + '"' + (active === key ? ' class="is-active" aria-current="page"' : "") + gate(msg) + ' role="menuitem">' + text + "</a>";
 
     return (
       '<header class="site-header" id="siteHeader"><div class="container nav-inner">' +
@@ -382,20 +402,19 @@ const eventsReady = (async function () {
       '<div class="has-menu" id="eventsMenu">' +
       '<button class="nav-trigger' + (eventsActive ? " is-active" : "") + '" type="button" aria-haspopup="true" aria-expanded="false">Sự kiện ' + ICON.chevron + "</button>" +
       '<div class="menu" role="menu">' +
-      m("events", "event-list.html", "Danh sách sự kiện") +
-      m("register", "event-register.html", "Đăng kí") +
-      m("my-events", "my-events.html", "Sự kiện của tôi") +
+      m("events", "event-list.html", "Danh sách sự kiện", "Vui lòng đăng nhập để xem danh sách sự kiện.") +
+      m("my-events", "my-events.html", "Sự kiện của tôi", "Vui lòng đăng nhập để xem sự kiện của bạn.") +
       "</div></div>" +
-      a("calendar", "activity-calendar.html", "Lịch hoạt động") +
+      a("calendar", "activity-calendar.html", "Lịch hoạt động", "Vui lòng đăng nhập để xem lịch hoạt động.") +
       a("news", "news.html", "Tin tức") +
       a("notices", "notifications.html", "Thông báo") +
       "</nav>" +
       '<div class="nav-actions">' +
-      '<a class="btn-qr' + (active === "qr" ? " is-active" : "") + '" href="qr-checkin.html">' + ICON.qr + "Quét QR điểm danh</a>" +
+      '<a class="btn-qr' + (active === "qr" ? " is-active" : "") + '" href="qr-checkin.html"' + gate("Vui lòng đăng nhập để dùng mã QR điểm danh.") + '>' + ICON.qr + "Quét QR điểm danh</a>" +
       (u
         ? '<div class="has-menu" id="accountMenu"><button class="account" type="button" aria-haspopup="true" aria-expanded="false"' + (u.mssv ? ' title="MSSV ' + esc(u.mssv) + '"' : "") + '><span class="avatar">' + (u.avatar ? '<img src="' + esc(u.avatar) + '" alt="">' : ICON.user) + "</span>" + esc(u.name) + ICON.chevron + '</button>' +
           '<div class="menu menu-right" role="menu"><div class="menu-who"><b>' + esc(u.name) + "</b><span>Sinh viên" + (u.mssv ? " – " + esc(u.mssv) : "") + '</span></div>' +
-          '<a href="../auth/profile.html" role="menuitem">Xem thông tin</a>' +
+          '<a href="../auth/profile.html" role="menuitem">Thông tin cá nhân</a>' +
           '<button type="button" role="menuitem" id="logoutBtn" data-logout>Đăng xuất</button></div></div>'
         : '<a class="hbtn" href="../auth/register.html">Đăng ký</a><a class="hbtn pri" href="../auth/login.html" id="loginBtn" data-login>Đăng nhập</a>') +
       "</div></div></header>"
@@ -428,6 +447,12 @@ const eventsReady = (async function () {
 
     const header = document.getElementById("siteHeader");
     document.addEventListener("click", (e) => { const b = e.target.closest("[data-login]"); if (b) { e.preventDefault(); goLogin(); } });
+    document.addEventListener("click", (e) => {
+      const g = e.target.closest("[data-gate]");
+      if (!g || isLoggedIn()) return;
+      e.preventDefault();
+      requireLogin(g.getAttribute("data-gate"), g.getAttribute("href"));
+    });
     const logoutBtn = document.getElementById("logoutBtn");
     if (logoutBtn) logoutBtn.addEventListener("click", logout);
     const accMenu = document.getElementById("accountMenu");
@@ -470,7 +495,8 @@ const eventsReady = (async function () {
     });
   }
 
-  window.QNUI = { toast, ICON, isLoggedIn, openLogin: goLogin, gate: gateHTML };
+  window.QNUI = { toast, ICON, isLoggedIn, openLogin: goLogin, requireLogin, gate: gateHTML };
+  if (guardPage()) return;   // khách vào trang cần đăng nhập: đã chuyển sang trang đăng nhập, không dựng giao diện nữa
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

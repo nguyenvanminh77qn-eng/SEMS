@@ -518,7 +518,8 @@ studentRequest: function (method, path, body) {
     else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; btn.classList.remove('is-loading'); }
   }
 
-  // Hộp thoại "Bạn cần đăng nhập"
+  // Hộp thoại "Bạn cần đăng nhập" (dùng được cả ở trang auth lẫn trang student: link đăng nhập tự đổi đường dẫn cho đúng thư mục)
+  var AUTH_DIR = /\/pages\/auth\//.test(location.pathname) ? '' : '../auth/';
   function requireLogin(message, target) {
     if (document.querySelector('.sems-modal-bg')) return;
     saveNext(target);
@@ -530,7 +531,7 @@ studentRequest: function (method, path, body) {
       '<div class="sm-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>' +
       '<h2 id="smTitle">Bạn cần đăng nhập</h2>' +
       '<p>' + esc(message || 'Vui lòng đăng nhập để xem chi tiết và đăng ký tham gia sự kiện.') + '</p>' +
-      '<div class="sm-act"><a class="sm-btn pri" href="login.html">Đăng nhập</a><a class="sm-btn" href="register.html">Đăng ký tài khoản</a></div>' +
+      '<div class="sm-act"><a class="sm-btn pri" href="' + AUTH_DIR + 'login.html">Đăng nhập</a><a class="sm-btn" href="' + AUTH_DIR + 'register.html">Đăng ký tài khoản</a></div>' +
       '<button type="button" class="sm-close" aria-label="Đóng">&times;</button></div>';
     document.body.appendChild(bg);
     var focusable = bg.querySelectorAll('a,button');
