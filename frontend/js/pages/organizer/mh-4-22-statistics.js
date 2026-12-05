@@ -164,10 +164,12 @@ function renderAttendance() {
                 </select>
             ` : `<span class="status-tag ${info.cls}">${info.label}</span>`;
 
+            const evidenceSrc = "../../images/organizer/evidence-sample.jpg";
             const evidence = record.method === "qr" ? `
-                <span class="evidence-thumb" title="Ảnh minh chứng do sinh viên gửi">
+                <button type="button" class="evidence-thumb" title="Bấm để xem ảnh minh chứng"
+                    onclick="openEvidenceModal('${student.name.replace(/'/g, "\\'")}', '${evidenceSrc}')">
                     <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
-                </span>
+                </button>
             ` : "";
 
             const note =
@@ -367,3 +369,33 @@ document.getElementById("attendanceFilter").addEventListener("change", function 
 
     renderAttendance();
 });
+
+
+// ------------------------------------------
+// Popup xem ảnh minh chứng điểm danh
+// ------------------------------------------
+
+function openEvidenceModal(studentName, imgSrc) {
+    const title = document.getElementById("evidenceTitle");
+    const img = document.getElementById("evidenceImg");
+    const modal = document.getElementById("evidenceModal");
+    if (!title || !img || !modal) return;
+
+    title.textContent = `Bằng chứng điểm danh — ${studentName}`;
+    img.src = imgSrc;
+    modal.classList.add("show");
+}
+
+function closeEvidenceModal() {
+    const modal = document.getElementById("evidenceModal");
+    if (modal) modal.classList.remove("show");
+}
+
+const evidenceModalEl = document.getElementById("evidenceModal");
+if (evidenceModalEl) {
+    evidenceModalEl.addEventListener("click", function (e) {
+        if (e.target === this) {
+            closeEvidenceModal();
+        }
+    });
+}

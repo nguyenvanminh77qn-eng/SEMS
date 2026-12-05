@@ -3,8 +3,12 @@
    - Form đăng ký (chưa đăng ký)
    - Đăng ký thành công (đã đăng ký)
    - Hủy đăng ký (thêm ?mode=cancel vào địa chỉ) */
-(function () {
+(async function () {
   const Q = window.QN;
+
+  // Chờ tải danh sách sự kiện từ Backend
+  await Q.eventsReady;
+
   const { esc, student } = Q;
   const page = document.getElementById("page");
 

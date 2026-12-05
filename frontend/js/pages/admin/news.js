@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <button type="submit" class="btn btn-primary">${old ? 'Lưu thay đổi' : 'Đăng bài viết'}</button>
           </div>
         </form>
-      </div>`, 580);
+      </div>`, 760);
 
     qs('#newsImage').addEventListener('change', event => {
       const file = event.currentTarget.files[0];

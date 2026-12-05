@@ -45,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
       registered: Number(row.registered || 0),
       attendance: Number(row.attendance || 0),
       absent: Number(row.absent || 0),
+      trainingPoints: Number(row.trainingPoints ?? row.training_points ?? 0),
       coverData: row.coverData || ''
     };
   }
@@ -70,7 +71,6 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="ev-card-body">
             <div class="ev-card-top">
               <span class="ev-status ${statusClass}">${status}</span>
-              <span class="ev-card-code">#${event.id}</span>
             </div>
             <h3>${esc(event.title)}</h3>
             <p class="ev-card-desc">${esc(event.description || '')}</p>
@@ -174,9 +174,15 @@ document.addEventListener('DOMContentLoaded', () => {
               <input id="eventEnd" class="form-control" type="datetime-local" name="endTime" required value="${esc(old ? dateInput(old.endTime) : '')}">
             </div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="eventCapacity">Sức chứa *</label>
-            <input id="eventCapacity" class="form-control" type="number" min="${old ? Math.max(1, old.registered) : 1}" step="1" name="maxParticipants" required value="${old && old.capacity ? old.capacity : ''}">
+          <div class="ev-form-grid">
+            <div class="form-group">
+              <label class="form-label" for="eventCapacity">Sức chứa *</label>
+              <input id="eventCapacity" class="form-control" type="number" min="${old ? Math.max(1, old.registered) : 1}" step="1" name="maxParticipants" required value="${old && old.capacity ? old.capacity : ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="eventTrainingPoints">Điểm rèn luyện *</label>
+              <input id="eventTrainingPoints" class="form-control" type="number" min="0" max="100" step="1" name="trainingPoints" required value="${old ? (old.trainingPoints ?? 5) : 5}">
+            </div>
           </div>
           <div class="ev-modal-actions">
             <button type="button" class="btn btn-outline" data-close>Hủy</button>
@@ -220,6 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
         startTime,
         endTime,
         maxParticipants: Number(formData.get('maxParticipants')),
+        trainingPoints: Math.max(0, Number(formData.get('trainingPoints')) || 0),
         coverData: coverData || null
       };
       const submit = event.currentTarget.querySelector('button[type="submit"]');
@@ -255,6 +262,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="ev-info-row">${icon('place')}<span>${esc(event.location || '')}</span></div>
           <div class="ev-info-row">${icon('unit')}<span>${esc(event.unit || '')}</span></div>
           <div class="ev-info-row">${icon('group')}<span>${event.registered} / ${event.capacity || '—'} sinh viên đăng ký</span></div>
+          <div class="ev-info-row">${icon('info')}<span>Điểm rèn luyện: <b>+${event.trainingPoints ?? 0} điểm</b></span></div>
           <div class="ev-info-row"><span>Người phụ trách: ${esc(event.organizerName)}</span></div>
           ${event.statusReason ? `<div class="ev-info-row"><span>Lý do: ${esc(event.statusReason)}</span></div>` : ''}
         </div>

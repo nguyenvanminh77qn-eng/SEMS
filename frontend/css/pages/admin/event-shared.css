@@ -164,8 +164,8 @@
 /* Modal: giới hạn chiều cao theo màn hình, nội dung bên trong cuộn riêng */
 
 .ev-modal-body {
-  padding: 6px 2px 4px;
-  max-height: calc(100vh - 135px);
+  padding: 22px 28px 14px;
+  max-height: calc(100vh - 110px);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #CBD5E1 transparent;

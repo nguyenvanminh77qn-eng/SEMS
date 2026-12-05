@@ -141,5 +141,7 @@
     render();
   });
 
-  render();
+  Q.eventsReady.then(() => {
+    render();
+  });
 })();

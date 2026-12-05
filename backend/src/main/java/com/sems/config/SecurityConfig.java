@@ -47,6 +47,7 @@ public class SecurityConfig {
             "/api/v1/auth/temporary-password/resend",
             "/api/v1/auth/verify-reset-otp",
             "/api/v1/auth/reset-password",
+            "/api/v1/public/**",
             "/error"
     };
 

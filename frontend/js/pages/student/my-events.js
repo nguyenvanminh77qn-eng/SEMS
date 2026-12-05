@@ -1,6 +1,10 @@
 /* MH-09 - Sự kiện của tôi và lịch sử tham gia */
-(function () {
+(async function () {
   const Q = window.QN;
+
+  // Chờ tải danh sách sự kiện từ Backend
+  await Q.eventsReady;
+
   const { events, myRegs, esc } = Q;
 
   let reviewed = {};

@@ -55,8 +55,12 @@
     const ended = Q.statusOf(ev) === "ended";
     return (
       '<article class="card ev' + (ended ? " is-ended" : "") + '">' +
-      '<div class="ev-thumb t-' + ev.type + '" role="img" aria-label="Ảnh sự kiện ' + esc(ev.title) + '">' + Q.icon(ev.type) + "</div>" +
-      Q.dateTile(ev) +
+      '<div class="ev-thumb t-' + ev.type + '" role="img" aria-label="Ảnh sự kiện ' + esc(ev.title) + '">' +
+  (ev.coverData
+    ? '<img src="' + esc(ev.coverData) + '" alt="Ảnh ' + esc(ev.title) + '" loading="lazy" onerror="this.remove()">'
+    : Q.icon(ev.type)
+  ) +
+"</div>" +
       '<div class="ev-body"><h2 class="ev-title">' + esc(ev.title) + "</h2>" +
       '<div class="ev-tags">' + Q.typeTag(ev) + Q.statusTag(ev) + Q.pointsTag(ev) + "</div>" +
       '<p class="ev-meta"><b>' + ev.time + "</b> tại " + esc(ev.place) + ", Đại học Quy Nhơn - " + (ev.seats > 0 ? ev.seats + " chỗ" : "Hết chỗ") + "</p></div>" +
@@ -95,6 +99,8 @@
     keyword = "";
     render();
   });
-
+Q.eventsReady.then(() => {
   render();
+});
 })();
+

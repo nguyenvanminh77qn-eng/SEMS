@@ -1,6 +1,10 @@
 /* MH-12 - Chi tiết sự kiện */
-(function () {
+(async function () {
   const Q = window.QN;
+
+  // Chờ tải danh sách sự kiện từ Backend
+  await Q.eventsReady;
+
   const { esc } = Q;
   const page = document.getElementById("page");
 
@@ -85,7 +89,12 @@
       '<nav class="crumbs" aria-label="Đường dẫn"><a class="back" href="#" data-back>&lsaquo; Quay lại</a>' +
       '<span class="sep">/</span><a href="event-list.html">Sự kiện</a><span class="sep">/</span><span aria-current="page">Chi tiết sự kiện</span></nav>' +
       '<div class="detail-layout"><div class="detail-main">' +
-      '<div class="hero t-' + ev.type + '" role="img" aria-label="Ảnh bìa sự kiện">' + Q.icon(ev.type, 84) + "</div>" +
+      '<div class="hero t-' + ev.type + '" role="img" aria-label="Ảnh bìa sự kiện">' +
+  (ev.coverData
+    ? '<img src="' + esc(ev.coverData) + '" alt="Ảnh ' + esc(ev.title) + '" onerror="this.remove()">'
+    : Q.icon(ev.type, 84)
+  ) +
+"</div>" +
       '<section class="card pad"><div class="ev-tags">' + Q.typeTag(ev) + Q.pointsTag(ev) + Q.statusTag(ev) + "</div>" +
       '<h1 class="page-title" style="margin-top:12px">' + esc(ev.title) + "</h1>" +
       '<dl class="info-grid">' +

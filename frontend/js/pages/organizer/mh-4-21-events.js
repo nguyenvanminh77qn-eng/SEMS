@@ -61,21 +61,18 @@ function renderEvents() {
     } else {
 
         eventList.innerHTML = displayedEvents.map(event => {
+            const coverImg = event.image || event.imageUrl || "";
 
             return `
                 <article class="event-card"
-                    onclick="openEventDetail(${event.id})">
+                    onclick="openEventDetail('${event.id}')">
 
-                    <div class="event-cover">
-
-                        <span class="cover-text">
-                            ${event.coverText}
-                        </span>
-
+                    <div class="event-cover"
+                        style="${coverImg ? `background-image:url('${coverImg}');background-size:cover;background-position:center;` : ''}">
+                        ${coverImg ? '' : `<span class="cover-text">${event.coverText}</span>`}
                         <span class="status-badge ${getStatusClass(event.status)}">
                             ${getStatusName(event.status)}
                         </span>
-
                     </div>
 
                     <div class="event-content">
@@ -156,7 +153,7 @@ function changePage(page) {
 
 function openEventDetail(eventId) {
 
-    currentEvent = events.find(event => event.id === eventId);
+    currentEvent = events.find(event => String(event.id) === String(eventId));
 
     if (!currentEvent) return;
 
@@ -164,9 +161,6 @@ function openEventDetail(eventId) {
 
     document.getElementById("detailName").textContent =
         currentEvent.name;
-
-    document.getElementById("detailCoverText").textContent =
-        currentEvent.coverText;
 
     const status = document.getElementById("detailStatus");
 
@@ -226,6 +220,24 @@ function openEventDetail(eventId) {
     } else {
         qrAction.style.display = "none";
     }
+
+    // Hiển thị ảnh bìa hoặc chữ thay thế ở trang chi tiết
+    const detailCover = document.getElementById("detailCover");
+    const detailCoverText = document.getElementById("detailCoverText");
+    const coverImg = currentEvent.image || currentEvent.imageUrl || "";
+
+    if (detailCover && detailCoverText) {
+        if (coverImg) {
+            detailCover.style.backgroundImage = `url('${coverImg}')`;
+            detailCover.style.backgroundSize = "cover";
+            detailCover.style.backgroundPosition = "center";
+            detailCoverText.style.display = "none";
+        } else {
+            detailCover.style.backgroundImage = "";
+            detailCoverText.style.display = "";
+            detailCoverText.textContent = currentEvent.coverText;
+        }
+    }
 }
 
 
@@ -244,5 +256,9 @@ document.getElementById("statusFilter").addEventListener("change", function () {
 
     currentPage = 1;
 
+    renderEvents();
+});
+
+window.addEventListener("organizer:events-loaded", function () {
     renderEvents();
 });
