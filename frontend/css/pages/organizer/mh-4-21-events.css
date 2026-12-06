@@ -321,3 +321,10 @@
         gap: 6px;
     }
 }
+/* Có ảnh thật thì bỏ đường trang trí của ảnh mặc định */
+.event-cover.has-image::before,
+.event-cover.has-image::after,
+.detail-cover.has-image::before,
+.detail-cover.has-image::after {
+    display: none !important;
+}

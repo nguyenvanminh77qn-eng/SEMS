@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="../../images/admin/logo.png">
+    <link rel="icon" type="image/png" href="../../images/student/logo.png">
     <title>SEMS - Organizer Dashboard</title>
 
     <!-- CSS: thứ tự nạp quan trọng (chung trước, từng màn hình sau) -->
@@ -615,7 +615,7 @@
                     list.push({
                         key: "ended:" + ev.id,
                         text: `Sự kiện “${ev.name}” đã kết thúc. Hãy hoàn tất điểm danh và nộp kết quả.`,
-                        time: `${ev.date} ${ev.end}`, eventId: ev.id
+                        time: `${ev.endDate} ${ev.end}`, eventId: ev.id
                     });
                 } else if (ev.status === "upcoming") {
                     list.push({
@@ -661,6 +661,7 @@
                         image: ev.image || "",
                         status: ev.timeStatus || "upcoming",
                         date: formatOrgDate(ev.start),
+                        endDate: formatOrgDate(ev.end),
                         start: formatOrgTime(ev.start),
                         end: formatOrgTime(ev.end),
                         location: ev.location || "Chưa cập nhật",
