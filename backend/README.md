@@ -17,8 +17,8 @@ ghi đè bằng biến môi trường (không commit mật khẩu thật):
 
 | Biến | Ý nghĩa | Mặc định |
 |---|---|---|
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | K?t n?i MySQL | Cung c?p qua bi?n m?i tr??ng |
-| `JWT_SECRET` | Kh?a k? JWT, t?i thi?u 32 k? t? | Cung c?p qua bi?n m?i tr??ng |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Kết nối MySQL | Cung cấp qua biến môi trường |
+| `JWT_SECRET` | Khóa ký JWT, tối thiểu 32 ký tự | Cung cấp qua biến môi trường |
 | `MAIL_ENABLED` | `true` để gửi email thật | `false` (OTP in ra console) |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | SMTP | Gmail 587 |
 | `SEED_ENABLED` | Tạo 3 tài khoản mẫu | `true` |
