@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.time.LocalDateTime;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.sems.common.exception.BusinessException;
 import com.sems.common.exception.ResourceNotFoundException;
@@ -26,6 +30,7 @@ import com.sems.common.response.ApiResponse;
 import com.sems.dto.adminDTO.SaveAdminNewsRequest;
 import com.sems.dto.adminDTO.SendAdminNotificationRequest;
 import com.sems.security.AuthenticatedUser;
+import com.sems.service.TrainingScoreService;
 
 import jakarta.validation.Valid;
 
@@ -34,9 +39,11 @@ import jakarta.validation.Valid;
 public class AdminContentController {
 
     private final JdbcTemplate jdbc;
+    private final TrainingScoreService trainingScoreService;
 
-    public AdminContentController(JdbcTemplate jdbc) {
+    public AdminContentController(JdbcTemplate jdbc, TrainingScoreService trainingScoreService) {
         this.jdbc = jdbc;
+        this.trainingScoreService = trainingScoreService;
     }
 
     @GetMapping("/news")
@@ -85,6 +92,7 @@ public class AdminContentController {
     public ApiResponse<List<Map<String, Object>>> listTrainingScores(
             @RequestParam(required = false) String schoolYear,
             @RequestParam(required = false) String semester) {
+        trainingScoreService.syncEndedEventsScores();
         StringBuilder sql = new StringBuilder("""
                 SELECT ts.id, s.student_code AS studentCode, s.full_name AS studentName,
                        s.faculty_name AS faculty, s.class_name AS className,
@@ -109,9 +117,43 @@ public class AdminContentController {
         sql.append("""
                  GROUP BY ts.id, s.student_code, s.full_name, s.faculty_name, s.class_name,
                           ts.school_year, ts.semester, ts.score, ts.rank_name, ts.eligible
-                 ORDER BY s.student_code
+                 ORDER BY ts.school_year DESC, ts.semester DESC, s.student_code ASC
                 """);
         return ApiResponse.ok(jdbc.queryForList(sql.toString(), params.toArray()));
+    }
+
+    @GetMapping("/training-scores/options")
+    public ApiResponse<Map<String, Object>> listTrainingScoreOptions() {
+        List<Map<String, Object>> schoolYearRows = jdbc.queryForList("""
+                SELECT DISTINCT school_year AS value
+                FROM training_scores
+                WHERE school_year IS NOT NULL AND school_year <> ''
+                ORDER BY school_year DESC
+                """);
+        List<Map<String, Object>> semesterRows = jdbc.queryForList("""
+                SELECT DISTINCT semester AS value
+                FROM training_scores
+                WHERE semester IS NOT NULL AND semester <> ''
+                ORDER BY semester
+                """);
+        Set<String> schoolYears = new LinkedHashSet<>();
+        for (Map<String, Object> row : schoolYearRows) {
+            schoolYears.add(String.valueOf(row.get("value")));
+        }
+        int currentYear = LocalDateTime.now().getYear();
+        for (int year = currentYear - 4; year <= currentYear + 1; year++) {
+            schoolYears.add(year + "-" + (year + 1));
+        }
+        Set<String> semesters = new LinkedHashSet<>();
+        semesters.add("HK1");
+        semesters.add("HK2");
+        for (Map<String, Object> row : semesterRows) {
+            semesters.add(String.valueOf(row.get("value")));
+        }
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("schoolYears", schoolYears.stream().toList());
+        result.put("semesters", semesters.stream().toList());
+        return ApiResponse.ok(result);
     }
 
     @GetMapping("/training-scores/{id}/activities")
@@ -127,6 +169,15 @@ public class AdminContentController {
                 WHERE a.training_score_id = ?
                 ORDER BY a.occurred_at, a.id
                 """, id));
+    }
+
+    @PostMapping("/training-scores/import")
+    public ApiResponse<Map<String, Object>> importTrainingScores(
+            @AuthenticationPrincipal AuthenticatedUser current,
+            @RequestParam("eventId") Integer eventId,
+            @RequestParam("file") MultipartFile file) {
+        return ApiResponse.ok("Đã nhập danh sách điểm danh và cập nhật điểm rèn luyện",
+                trainingScoreService.importAttendanceAndAwardScores(eventId, current.id(), file));
     }
 
     @GetMapping("/notifications")

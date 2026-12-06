@@ -53,9 +53,11 @@ function mapApiEvent(e) {
     id: Number(e.id),
     title: e.name || "Chưa có tên sự kiện",
 
-    // DB chưa có type và points
+    // DB chưa có type; điểm rèn luyện lấy từ trainingPoints
     type: "hoc-thuat",
-    points: false,
+    points: Number(e.trainingPoints || 0) > 0,
+    trainingPoints: Number(e.trainingPoints || 0),
+    managerName: e.managerName || "",
 
     date: [
       start.getFullYear(),
@@ -165,6 +167,16 @@ const eventsReady = (async function () {
   const fmtDMY = (d) => pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
 
   function statusOf(ev) {
+    if (ev && ev.eventStart && ev.eventEnd) {
+      const now = Date.now();
+      const s = new Date(ev.eventStart).getTime();
+      const e = new Date(ev.eventEnd).getTime();
+      if (Number.isFinite(s) && Number.isFinite(e)) {
+        if (now > e) return "ended";
+        if (now >= s) return "ongoing";
+        return "upcoming";
+      }
+    }
     const d = parseDate(ev.date).getTime();
     const t = dayStart(TODAY).getTime();
     if (d < t) return "ended";
@@ -271,16 +283,16 @@ const eventsReady = (async function () {
   function info(ev) {
     const d = parseDate(ev.date);
     const [h, m] = ev.time.split(":").map(Number);
-    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
-    const end = new Date(start.getTime() + 3 * 3600000);          // mặc định kéo dài 3 giờ
+    const start = ev.eventStart ? new Date(ev.eventStart) : new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
+    const end = ev.eventEnd ? new Date(ev.eventEnd) : new Date(start.getTime() + 3 * 3600000);
     const deadline = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 17, 0); // 1 ngày trước, 17:00
     const base = BASE_SEATS[ev.id] != null ? BASE_SEATS[ev.id] : ev.seats;
     const total = ev.capacity != null ? Number(ev.capacity) : (TOTAL[ev.id] || base + 20 + ((ev.id * 7) % 30));
     return {
       start, end, deadline, total,
       registered: Math.max(0, total - ev.seats),
-      points: ev.points ? POINTS[ev.id] || 5 : 0,
-      organizer: ORG[ev.id] || ORG_BY_TYPE[ev.type],
+      points: ev.trainingPoints != null ? Number(ev.trainingPoints) : (ev.points ? POINTS[ev.id] || 5 : 0),
+      organizer: ev.organizerUnit || ev.managerName || ORG[ev.id] || ORG_BY_TYPE[ev.type],
       code: REG_CODES[ev.id] || ("DK-" + (1000 + ev.id * 42)),
       range: fmtDMY(d) + " - " + ev.time + " đến " + pad(end.getHours()) + ":" + pad(end.getMinutes()),
     };
@@ -398,6 +410,10 @@ const eventsReady = (async function () {
   }
 
   function logout() {
+    if (window.SEMSAuth && typeof window.SEMSAuth.logout === "function") {
+      window.SEMSAuth.logout(AUTH + "home.html");
+      return;
+    }
     try {
       localStorage.removeItem("sems_session"); sessionStorage.removeItem("sems_session");
       localStorage.removeItem(LOGIN_KEY);
@@ -439,6 +455,7 @@ const eventsReady = (async function () {
       '<div class="menu" role="menu">' +
       m("events", "event-list.html", "Danh sách sự kiện", "Vui lòng đăng nhập để xem danh sách sự kiện.") +
       m("my-events", "my-events.html", "Sự kiện của tôi", "Vui lòng đăng nhập để xem sự kiện của bạn.") +
+      m("managed-events", "../organizer/organizer.html", "Sự kiện được quản lý", "Vui lòng đăng nhập để xem các sự kiện bạn được giao quản lý.") +
       "</div></div>" +
       a("calendar", "activity-calendar.html", "Lịch hoạt động", "Vui lòng đăng nhập để xem lịch hoạt động.") +
       a("news", "news.html", "Tin tức") +

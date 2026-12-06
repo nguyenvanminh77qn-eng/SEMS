@@ -22,21 +22,17 @@
     photoErr: $("photoErr"), uploadInner: $("uploadInner"),
   };
 
-  const KEY = Q.userKey("qn_attend");
   let attend = {};
-  try { attend = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { attend = {}; }
-  const saveAttend = () => { try { localStorage.setItem(KEY, JSON.stringify(attend)); } catch (e) { /* bỏ qua */ } };
-
+  let scannedToken = null;
   const session = {};      // { [eventId]: { scanAt } }
   let pending = false;     // đã quét hợp lệ, đang chờ gửi ảnh
   let stream = null;
   let timer = null;
   const uploadDefault = els.uploadInner.innerHTML;
 
-  const registered = events.filter((e) => myRegs[e.id] === "registered").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  let registered = [];
   const current = () => Q.byId(els.select.value);
   const nowHM = () => { const n = new Date(); return Q.pad(n.getHours()) + ":" + Q.pad(n.getMinutes()); };
-  const toMin = (hm) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
   const shortDate = (ev) => { const d = Q.parseDate(ev.date); return Q.pad(d.getDate()) + "/" + Q.pad(d.getMonth() + 1); };
 
   /* ---------- Thông báo ---------- */
@@ -48,9 +44,14 @@
   /* ---------- Hiển thị ---------- */
   function renderEventStatus() {
     const ev = current();
+    if (!ev) {
+      els.status.className = "tag status-pill tag-soon";
+      els.status.textContent = "Chưa có sự kiện đã đăng ký";
+      return;
+    }
     const s = Q.statusOf(ev);
-    els.status.className = "tag status-pill " + (s === "ongoing" ? "tag-live" : "tag-soon");
-    els.status.textContent = s === "ongoing" ? "Đang diễn ra" : "Sắp diễn ra, chưa đến ngày điểm danh";
+    els.status.className = "tag status-pill " + (s === "ongoing" ? "tag-live" : s === "ended" ? "tag-ended" : "tag-soon");
+    els.status.textContent = s === "ongoing" ? "Đang diễn ra" : s === "ended" ? "Sự kiện đã kết thúc" : "Sắp diễn ra, chưa đến ngày điểm danh";
   }
 
   function renderSteps() {
@@ -66,13 +67,17 @@
 
   function renderStatusList() {
     const ev = current();
+    if (!ev) {
+      els.list.innerHTML = '<div><dt>Trạng thái</dt><dd>Bạn chưa đăng ký sự kiện nào để điểm danh.</dd></div>';
+      return;
+    }
     const a = attend[ev.id];
     const scanAt = a ? a.scanAt : session[ev.id] && session[ev.id].scanAt;
     const rows = [
       ["Thông tin sự kiện", esc(ev.title) + " - " + Q.fmtDMY(Q.parseDate(ev.date)) + ", " + ev.time],
       ["Quét QR", scanAt ? "Đã quét lúc " + scanAt : "Chưa quét"],
-      ["Ảnh xác nhận", a ? "Đã gửi - Chờ xác minh" : "Chưa gửi"],
-      ["Kết quả", a ? a.result + " (lúc " + a.at + ")" : "Chưa điểm danh"],
+      ["Ảnh xác nhận", a ? "Đã gửi" : "Chưa gửi"],
+      ["Kết quả", a ? a.result + (a.at ? " (lúc " + a.at + ")" : "") : "Chưa điểm danh"],
     ];
     els.list.innerHTML = rows.map((r) => "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>").join("");
   }
@@ -197,27 +202,42 @@
   });
 
   /* ---------- Kiểm tra mã QR ---------- */
-  // Trả về { ok:true } hoặc { ok:false, msg:"..." }
-  function validate(payload) {
-    const parts = String(payload).split("|");
-    if (parts[0] !== "QNU" || parts.length < 3) return { ok: false, msg: "Đây không phải mã QR điểm danh của sự kiện. Hãy quét mã do ban tổ chức hiển thị." };
-    if (parts[2] === "expired") return { ok: false, msg: "Mã QR đã hết hạn. Hãy nhờ ban tổ chức làm mới mã rồi quét lại." };
+  // Hỗ trợ JSON thật từ backend { e: eventId, t: token }
+  function parseQrPayload(payload) {
+    const raw = String(payload || "").trim();
+    if (raw.startsWith("{")) {
+      try {
+        const obj = JSON.parse(raw);
+        if (obj && obj.e != null && obj.t) {
+          return { eventId: Number(obj.e), token: String(obj.t).trim() };
+        }
+      } catch (e) { /* không phải JSON hợp lệ */ }
+    }
+    return null;
+  }
 
-    const ev = Q.byId(parts[1]);
+  function validate(payload) {
+    const parsed = parseQrPayload(payload);
+    if (!parsed || !Number.isInteger(parsed.eventId) || !parsed.token) {
+      return { ok: false, msg: "Đây không phải mã QR điểm danh hợp lệ của sự kiện. Hãy quét mã do người quản lý hiển thị." };
+    }
+
+    const ev = Q.byId(parsed.eventId);
     if (!ev) return { ok: false, msg: "Không tìm thấy sự kiện của mã QR này." };
     if (!myRegs[ev.id] || myRegs[ev.id] === "cancelled") return { ok: false, msg: "Bạn chưa đăng ký sự kiện “" + ev.title + "” hoặc đã hủy đăng ký nên không thể điểm danh." };
 
     const sel = current();
-    if (ev.id !== sel.id) return { ok: false, msg: "Mã QR này thuộc sự kiện khác. Hãy chọn đúng sự kiện “" + ev.title + "” hoặc quét đúng mã." };
-    if (Q.statusOf(ev) !== "ongoing") return { ok: false, msg: "Chưa đến thời gian điểm danh của sự kiện này. Hãy quay lại vào ngày diễn ra sự kiện." };
-    if (attend[ev.id]) return { ok: false, msg: "Bạn đã điểm danh sự kiện này lúc " + attend[ev.id].at + " rồi." };
-    return { ok: true, ev };
+    if (!sel || ev.id !== sel.id) return { ok: false, msg: "Mã QR này thuộc sự kiện khác. Hãy chọn đúng sự kiện “" + ev.title + "” hoặc quét đúng mã." };
+    if (Q.statusOf(ev) !== "ongoing") return { ok: false, msg: "Hiện chưa đến hoặc đã qua thời gian điểm danh của sự kiện này." };
+    if (attend[ev.id]) return { ok: false, msg: "Bạn đã điểm danh sự kiện này" + (attend[ev.id].at ? " lúc " + attend[ev.id].at : "") + " rồi." };
+    return { ok: true, ev, token: parsed.token };
   }
 
   function handleScan(payload) {
     stopCam();
     const r = validate(payload);
-    if (!r.ok) { pending = false; setMsg("err", r.msg); renderAll(); return; }
+    if (!r.ok) { pending = false; scannedToken = null; setMsg("err", r.msg); renderAll(); return; }
+    scannedToken = r.token;
     session[r.ev.id] = { scanAt: nowHM() };
     pending = true;
     setMsg("warn", "Đã quét QR hợp lệ. Vui lòng gửi ảnh xác nhận để hoàn tất điểm danh.");
@@ -267,42 +287,90 @@
     els.uploadInner.innerHTML = '<img src="' + url + '" alt="Ảnh minh chứng đã chọn"><br><small>' + esc(f.name) + " (nhấn để đổi ảnh)</small>";
   });
 
-  els.confirm.addEventListener("click", () => {
-    if (!els.fPhoto.files[0]) { els.photoErr.textContent = "Vui lòng chọn ảnh minh chứng để hoàn tất điểm danh."; return; }
+  async function compressEvidencePhoto(file) {
+    if (!file || file.size <= 750 * 1024) return file;
+    try {
+      const img = await loadImage(file);
+      const scale = Math.min(1, 1280 / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+      const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+      return blob ? new File([blob], "evidence.jpg", { type: "image/jpeg" }) : file;
+    } catch (e) {
+      return file;
+    }
+  }
+
+  els.confirm.addEventListener("click", async () => {
+    const photo = els.fPhoto.files[0];
+    if (!photo) { els.photoErr.textContent = "Vui lòng chọn ảnh minh chứng để hoàn tất điểm danh."; return; }
     const ev = current();
-    const at = nowHM();
-    const late = toMin(at) > toMin(ev.time);
-    attend[ev.id] = { scanAt: session[ev.id].scanAt, at, result: late ? "Đến muộn" : "Đã điểm danh" };
-    saveAttend();
-    pending = false;
-    closeModal(false);
-    setMsg("ok", "Điểm danh thành công lúc " + at + " - Trạng thái: " + attend[ev.id].result);
+    if (!ev || !scannedToken) {
+      els.photoErr.textContent = "Phiên quét QR không hợp lệ. Vui lòng quét lại mã QR.";
+      return;
+    }
+    els.confirm.disabled = true;
+    try {
+      const uploadFile = await compressEvidencePhoto(photo);
+      const formData = new FormData();
+      formData.append("eventId", String(ev.id));
+      formData.append("token", scannedToken);
+      formData.append("evidence", uploadFile, uploadFile.name || "evidence.jpg");
+      const res = await window.SEMSAuth.api.studentRequest("POST", "/student/attendance/qr-checkin", formData);
+      if (!res || !res.ok) {
+        els.photoErr.textContent = (res && res.message) || "Không thể điểm danh. Vui lòng thử lại.";
+        return;
+      }
+      const d = res.data || {};
+      const dt = d.checkedInAt ? new Date(d.checkedInAt) : new Date();
+      const at = Q.pad(dt.getHours()) + ":" + Q.pad(dt.getMinutes());
+      const label = String(d.status || "").toUpperCase() === "LATE" ? "Đến muộn" : "Đã điểm danh";
+      attend[ev.id] = { scanAt: (session[ev.id] && session[ev.id].scanAt) || at, at, result: label };
+      pending = false;
+      scannedToken = null;
+      closeModal(false);
+      setMsg("ok", "Điểm danh thành công lúc " + at + " - Trạng thái: " + label);
+      renderAll();
+    } finally {
+      els.confirm.disabled = false;
+    }
+  });
+
+  async function initCheckin() {
+    await Q.eventsReady;
+    try {
+      const res = await window.SEMSAuth.api.studentRequest("GET", "/student/attendance");
+      if (res && res.ok && Array.isArray(res.data)) {
+        res.data.forEach((item) => {
+          const st = String(item.status || "").toUpperCase();
+          if (st !== "PRESENT" && st !== "LATE") return;
+          const dt = item.checkedInAt ? new Date(item.checkedInAt) : null;
+          const at = dt && !Number.isNaN(dt.getTime()) ? Q.pad(dt.getHours()) + ":" + Q.pad(dt.getMinutes()) : "";
+          attend[item.eventId] = { scanAt: at, at, result: st === "LATE" ? "Đến muộn" : "Đã điểm danh" };
+        });
+      }
+    } catch (e) { /* bỏ qua nếu chưa tải được */ }
+
+    registered = events.filter((e) => myRegs[e.id] === "registered").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    els.select.innerHTML = registered.length
+      ? registered.map((e) => '<option value="' + e.id + '">' + esc(e.title) + " - " + shortDate(e) + ", " + e.time + "</option>").join("")
+      : '<option value="">Chưa có sự kiện đã đăng ký</option>';
+    const live = registered.find((e) => Q.statusOf(e) === "ongoing");
+    if (live) els.select.value = live.id;
     renderAll();
-  });
+  }
 
-  /* ---------- Chọn sự kiện + giả lập ---------- */
-  els.select.innerHTML = registered.map((e) => '<option value="' + e.id + '">' + esc(e.title) + " - " + shortDate(e) + ", " + e.time + "</option>").join("");
-  // Mặc định chọn sự kiện đang diễn ra (nếu có)
-  const live = registered.find((e) => Q.statusOf(e) === "ongoing");
-  if (live) els.select.value = live.id;
+  els.select.addEventListener("change", () => { stopCam(); pending = false; scannedToken = null; setMsg(null); renderAll(); });
 
-  els.select.addEventListener("change", () => { stopCam(); pending = false; setMsg(null); renderAll(); });
+  const demoBox = document.querySelector(".demo");
+  if (demoBox) {
+    demoBox.hidden = true;
+  }
 
-  document.querySelector(".demo").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-sim]");
-    if (!b) return;
-    const sel = current();
-    const other = registered.find((x) => x.id !== sel.id);
-    const unreg = events.find((x) => !myRegs[x.id] && Q.statusOf(x) !== "ended");
-    const payloads = {
-      valid: "QNU|" + sel.id + "|ok",
-      expired: "QNU|" + sel.id + "|expired",
-      other: "QNU|" + other.id + "|ok",
-      unreg: "QNU|" + unreg.id + "|ok",
-      garbage: "https://example.com",
-    };
-    handleScan(payloads[b.dataset.sim]);
-  });
-
-  renderAll();
+  initCheckin();
 })();
