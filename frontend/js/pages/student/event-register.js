@@ -138,18 +138,26 @@
     el.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
-  function bind(v) {
+    function bind(v) {
     if (v === "form") {
-      document.getElementById("submitReg").addEventListener("click", () => {
+      document.getElementById("submitReg").addEventListener("click", async () => {
         const phone = document.getElementById("rPhone").value.trim();
         const email = document.getElementById("rEmail").value.trim();
         if (!phone || !email) return showErr("Vui lòng nhập đủ số điện thoại và email.");
         if (!/^[0-9+\s]{9,13}$/.test(phone)) return showErr("Số điện thoại chưa đúng. Hãy nhập 9 đến 13 chữ số.");
         if (!/^\S+@\S+\.\S+$/.test(email)) return showErr("Email chưa đúng định dạng, ví dụ ten@student.qnu.edu.vn.");
         if (!document.getElementById("rAgree").checked) return showErr("Bạn cần chọn ô cam kết tham gia trước khi đăng ký.");
-        const chk = Q.checkRegister(ev); // kiểm tra lại ngay lúc gửi
+        const chk = Q.checkRegister(ev);
         if (!chk.ok) return showErr(chk.msg);
-        Q.setReg(ev.id, "registered");
+
+        const btn = document.getElementById("submitReg");
+        btn.disabled = true;
+        try {
+          await Q.setReg(ev.id, "registered", { phone: phone, email: email, commitmentAccepted: true });
+        } catch (err) {
+          btn.disabled = false;
+          return showErr(err.message || "Đăng ký thất bại, vui lòng thử lại.");
+        }
         student.phone = phone; student.email = email;
         window.scrollTo({ top: 0 });
         render();
@@ -159,15 +167,19 @@
       document.getElementById("guideBtn").addEventListener("click", guideModal);
     }
     if (v === "cancel") {
-      document.getElementById("confirmCancel").addEventListener("click", () => {
+      document.getElementById("confirmCancel").addEventListener("click", async () => {
         if (!document.getElementById("cReason").value) return showErr("Vui lòng chọn lý do hủy đăng ký.");
         if (!Q.canCancel(ev)) return showErr("Chỉ được hủy khi còn hơn 24 giờ trước sự kiện.");
-        Q.setReg(ev.id, "cancelled");
+        try {
+          await Q.setReg(ev.id, "cancelled", { reason: document.getElementById("cReason").value });
+        } catch (err) {
+          return showErr(err.message || "Hủy đăng ký thất bại.");
+        }
         Q.flash("Đã hủy đăng ký “" + ev.title + "”.");
         location.href = "my-events.html?tab=cancelled";
       });
       document.getElementById("keepReg").addEventListener("click", () => {
-        location.href = "event-register.html?id=" + ev.id; // quay lại trạng thái đã đăng ký
+        location.href = "event-register.html?id=" + ev.id;
       });
     }
   }

@@ -106,6 +106,8 @@ const eventsReady = (async function () {
     });
 
     console.log("Đã tải sự kiện từ Backend:", events.length);
+    // Lấy danh sách đăng ký thật của sinh viên từ server
+    await syncMyRegs();
 
   } catch (error) {
     console.error("Không thể tải sự kiện từ Backend:", error);
@@ -137,6 +139,8 @@ const eventsReady = (async function () {
   const myRegs = { 5: "registered", 7: "registered", 8: "registered", 9: "registered", 1: "attended", 2: "attended", 3: "attended", 16: "attended" };
 
   if (realUser) Object.keys(myRegs).forEach((k) => { delete myRegs[k]; });
+  // Mã đăng ký thật do server cấp
+  const REG_CODES = {};
 
   const notifications = [
     { id: 1, cat: "Điểm rèn luyện", date: "22/10/2026", unit: "Phòng Công tác sinh viên", title: "Quy định tích lũy điểm rèn luyện học kỳ I", sum: "Hướng dẫn chi tiết về cách tham gia và tích lũy điểm rèn luyện thông qua các hoạt động của trường.", unread: true },
@@ -205,8 +209,39 @@ const eventsReady = (async function () {
     if (!was && now) ev.seats--;
     myRegs[id] = overlay[id];
   });
-  function setReg(id, status) {
+    async function syncMyRegs() {
+    try {
+      if (localStorage.getItem("qn_logged_in") !== "1") return;
+      const res = await window.SEMSAuth.api.studentRequest("GET", "/student/registrations");
+      if (!res || !res.ok || !Array.isArray(res.data)) return;
+      const onServer = {};
+      res.data.forEach((r) => {
+        if (!r.event) return;
+        onServer[r.event.id] = true;
+        myRegs[r.event.id] = "registered";
+        overlay[r.event.id] = "registered";
+        REG_CODES[r.event.id] = r.registrationCode;
+      });
+      Object.keys(myRegs).forEach((k) => { if (myRegs[k] === "registered" && !onServer[k]) delete myRegs[k]; });
+      Object.keys(overlay).forEach((k) => { if (overlay[k] === "registered" && !onServer[k]) delete overlay[k]; });
+      try { localStorage.setItem(REG_KEY, JSON.stringify(overlay)); } catch (e) { /* bỏ qua */ }
+    } catch (e) {
+      console.warn("Không đồng bộ được danh sách đăng ký:", e);
+    }
+  }
+
+  async function setReg(id, status, extra) {
     const ev = byId(id);
+    const path = "/student/events/" + id + "/registrations";
+    const result = await window.SEMSAuth.api.studentRequest(
+      status === "registered" ? "POST" : "DELETE", path, extra || {}
+    );
+    if (!result || !result.ok) {
+      throw new Error((result && result.message) || "Không thể kết nối máy chủ");
+    }
+    if (status === "registered" && result.data && result.data.registrationCode) {
+      REG_CODES[id] = result.data.registrationCode;
+    }
     const was = myRegs[id] === "registered", now = status === "registered";
     if (was && !now) ev.seats++;
     if (!was && now) ev.seats = Math.max(0, ev.seats - 1);
@@ -240,13 +275,13 @@ const eventsReady = (async function () {
     const end = new Date(start.getTime() + 3 * 3600000);          // mặc định kéo dài 3 giờ
     const deadline = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 17, 0); // 1 ngày trước, 17:00
     const base = BASE_SEATS[ev.id] != null ? BASE_SEATS[ev.id] : ev.seats;
-    const total = TOTAL[ev.id] || base + 20 + ((ev.id * 7) % 30);
+    const total = ev.capacity != null ? Number(ev.capacity) : (TOTAL[ev.id] || base + 20 + ((ev.id * 7) % 30));
     return {
       start, end, deadline, total,
       registered: Math.max(0, total - ev.seats),
       points: ev.points ? POINTS[ev.id] || 5 : 0,
       organizer: ORG[ev.id] || ORG_BY_TYPE[ev.type],
-      code: "DK-" + (1000 + ev.id * 42),
+      code: REG_CODES[ev.id] || ("DK-" + (1000 + ev.id * 42)),
       range: fmtDMY(d) + " - " + ev.time + " đến " + pad(end.getHours()) + ":" + pad(end.getMinutes()),
     };
   }
