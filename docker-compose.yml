@@ -43,6 +43,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-no-reply@sems.local}
       SEED_ENABLED: ${SEED_ENABLED:-true}
+      REGISTRATION_ENFORCE_DEADLINE: ${REGISTRATION_ENFORCE_DEADLINE:-true}
     volumes:
       - backend_uploads:/app/uploads
 

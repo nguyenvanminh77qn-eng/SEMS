@@ -37,12 +37,12 @@ public interface EventRegistrationRepository extends JpaRepository<EventRegistra
                                                       @Param("start") LocalDateTime start,
                                                       @Param("end") LocalDateTime end);
 
-    /** Lịch sử tham gia: đã được điểm danh PRESENT. */
+    /** Lịch sử tham gia: đã được điểm danh (PRESENT hoặc LATE). */
     @Query("""
         select r from EventRegistration r join fetch r.event e
         where r.studentId = :sid
           and exists (select 1 from AttendanceRecord a
-                      where a.registrationId = r.id and a.status = 'PRESENT')
+                      where a.registrationId = r.id and a.status in ('PRESENT', 'LATE'))
         order by e.startTime desc
         """)
     List<EventRegistration> findAttended(@Param("sid") Integer studentId);

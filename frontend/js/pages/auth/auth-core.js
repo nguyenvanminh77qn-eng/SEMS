@@ -371,8 +371,8 @@ publicRequest: function (method, path) {
 
 // API dành riêng cho Student, sử dụng JWT và tự refresh token
 studentRequest: function (method, path, body) {
-  if (!/^(GET|POST|PATCH|DELETE)$/.test(method) ||
-                  !/^\/student\/(?:notifications(?:\/[0-9]+(?:\/read)?|\/read-all)?|events\/[0-9]+\/registrations|registrations|attendance(?:\/qr-checkin)?)(?:\?.*)?$/.test(path)) {
+  if (!/^(GET|POST|PUT|PATCH|DELETE)$/.test(method) ||
+                  !/^\/student\/(?:notifications(?:\/[0-9]+(?:\/read)?|\/read-all)?|events\/[0-9]+\/registrations|registrations(?:\/history|\/[0-9]+\/review)?|attendance(?:\/qr-checkin)?)(?:\?.*)?$/.test(path)) {
     return Promise.resolve(fail('invalid_request', 'Đường dẫn API sinh viên không hợp lệ.'));
   }
 

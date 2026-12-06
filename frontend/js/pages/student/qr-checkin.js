@@ -331,10 +331,12 @@
       const at = Q.pad(dt.getHours()) + ":" + Q.pad(dt.getMinutes());
       const label = String(d.status || "").toUpperCase() === "LATE" ? "Đến muộn" : "Đã điểm danh";
       attend[ev.id] = { scanAt: (session[ev.id] && session[ev.id].scanAt) || at, at, result: label };
+      myRegs[ev.id] = "attended";   // đã điểm danh -> chuyển sang "Lịch sử đã tham gia"
+      if (Q.syncHistory) Q.syncHistory();   // lấy registrationId thật để có thể đánh giá
       pending = false;
       scannedToken = null;
       closeModal(false);
-      setMsg("ok", "Điểm danh thành công lúc " + at + " - Trạng thái: " + label);
+      setMsg("ok", "Điểm danh thành công lúc " + at + " - Trạng thái: " + label + ". Sự kiện đã chuyển vào mục Sự kiện của tôi > Lịch sử đã tham gia, bạn có thể đánh giá tại đó.");
       renderAll();
     } finally {
       els.confirm.disabled = false;
@@ -356,7 +358,8 @@
       }
     } catch (e) { /* bỏ qua nếu chưa tải được */ }
 
-    registered = events.filter((e) => myRegs[e.id] === "registered").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    // Gồm cả sự kiện đã điểm danh nhưng chưa kết thúc, để vẫn thấy trạng thái "Đã điểm danh"
+    registered = events.filter((e) => myRegs[e.id] === "registered" || (myRegs[e.id] === "attended" && Q.statusOf(e) !== "ended")).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     els.select.innerHTML = registered.length
       ? registered.map((e) => '<option value="' + e.id + '">' + esc(e.title) + " - " + shortDate(e) + ", " + e.time + "</option>").join("")
       : '<option value="">Chưa có sự kiện đã đăng ký</option>';
