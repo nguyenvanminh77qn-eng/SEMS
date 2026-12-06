@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../../css/pages/student/student.css">
   <link rel="stylesheet" href="../../css/pages/student/qr-checkin.css">
 </head>
-<body data-nav="qr">
+<body data-nav="qr" data-guard="auth">
   <div id="siteHeaderSlot"></div>
 
   <main class="container narrow">
@@ -113,6 +113,10 @@
     </div>
   </div>
 
+  <script>
+    window.SEMS_AUTH_API_ONLY = true;
+  </script>
+  <script src="../../js/pages/auth/auth-core.js"></script>
   <script src="../../js/pages/student/student.js"></script>
   <script src="../../js/pages/student/qr-checkin.js"></script>
 </body>
