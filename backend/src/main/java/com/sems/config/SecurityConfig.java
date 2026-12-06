@@ -19,6 +19,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sems.repository.authRepository.UserRepository;
 import com.sems.security.JwtAuthenticationFilter;
 import com.sems.security.JwtService;
 import com.sems.security.RestAccessDeniedHandler;
@@ -59,6 +61,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    JwtService jwtService,
+                                                   UserRepository userRepository,
+                                                   ObjectMapper objectMapper,
                                                    RestAuthenticationEntryPoint entryPoint,
                                                    RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
@@ -72,9 +76,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/organizer/**").hasRole("ORGANIZER")
+                        .requestMatchers("/api/v1/organizer/**").hasAnyRole("ORGANIZER", "STUDENT")
                         .anyRequest().authenticated())
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService, userRepository, objectMapper),
+                        UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

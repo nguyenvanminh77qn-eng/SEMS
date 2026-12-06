@@ -49,6 +49,7 @@ window.QNNews = (function () {
  
   // Tin tức do Admin đăng: lấy từ Backend
   let backendNews = [];
+  let apiLoaded = false;
 
   const ready = (async () => {
     try {
@@ -66,6 +67,7 @@ window.QNNews = (function () {
         return;
       }
 
+      apiLoaded = true;
       backendNews = result.data.map((item) => {
         const content = String(item.body || "");
         const plainText = strip(content.replace(/<[^>]*>/g, " "));
@@ -91,9 +93,9 @@ window.QNNews = (function () {
     }
   })();
 
-  // Gộp tin mẫu và tin Admin đăng từ Backend
+  // Khi API tải thành công thì hiển thị tin thật từ database; chỉ fallback SAMPLE nếu không kết nối được API
   const all = () =>
-    SAMPLE.concat(backendNews).sort((a, b) =>
+    (apiLoaded ? backendNews : SAMPLE).slice().sort((a, b) =>
       b.date.localeCompare(a.date)
     );
 

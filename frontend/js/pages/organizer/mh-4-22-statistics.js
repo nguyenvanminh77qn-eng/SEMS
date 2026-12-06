@@ -164,10 +164,10 @@ function renderAttendance() {
                 </select>
             ` : `<span class="status-tag ${info.cls}">${info.label}</span>`;
 
-            const evidenceSrc = "../../images/organizer/evidence-sample.jpg";
+            const evidenceSrc = resolveEvidenceUrl(record.evidenceUrl);
             const evidence = record.method === "qr" ? `
                 <button type="button" class="evidence-thumb" title="Bấm để xem ảnh minh chứng"
-                    onclick="openEvidenceModal('${student.name.replace(/'/g, "\\'")}', '${evidenceSrc}')">
+                    onclick="openEvidenceModal(decodeURIComponent('${encodeURIComponent(student.name || "")}'), decodeURIComponent('${encodeURIComponent(evidenceSrc)}'))">
                     <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
                 </button>
             ` : "";
@@ -375,6 +375,20 @@ document.getElementById("attendanceFilter").addEventListener("change", function 
 // Popup xem ảnh minh chứng điểm danh
 // ------------------------------------------
 
+const FALLBACK_EVIDENCE_IMG = "../../images/organizer/evidence-sample.jpg";
+
+function resolveEvidenceUrl(raw) {
+    const val = String(raw || "").trim();
+    if (!val) return FALLBACK_EVIDENCE_IMG;
+    if (/^https?:\/\//i.test(val) || val.startsWith("data:")) return val;
+    if (val.startsWith("/api/")) {
+        const apiBase = (window.SEMS_AUTH_CONFIG && window.SEMS_AUTH_CONFIG.apiBase)
+            || ("http://" + (location.hostname || "localhost") + ":8080/api/v1");
+        return apiBase.replace(/\/api\/v1\/?$/, "") + val;
+    }
+    return FALLBACK_EVIDENCE_IMG;
+}
+
 function openEvidenceModal(studentName, imgSrc) {
     const title = document.getElementById("evidenceTitle");
     const img = document.getElementById("evidenceImg");
@@ -382,7 +396,11 @@ function openEvidenceModal(studentName, imgSrc) {
     if (!title || !img || !modal) return;
 
     title.textContent = `Bằng chứng điểm danh — ${studentName}`;
-    img.src = imgSrc;
+    img.onerror = function () {
+        img.onerror = null;
+        img.src = FALLBACK_EVIDENCE_IMG;
+    };
+    img.src = imgSrc || FALLBACK_EVIDENCE_IMG;
     modal.classList.add("show");
 }
 

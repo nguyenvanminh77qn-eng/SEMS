@@ -145,10 +145,12 @@ CREATE TABLE IF NOT EXISTS events (
     description TEXT NULL,
     location VARCHAR(255) NULL,
     organizer_unit VARCHAR(150) NULL,
-    organizer_id INT NOT NULL,
+    organizer_id INT NULL,
+    manager_name VARCHAR(150) NULL,
     start_time DATETIME NOT NULL,
     end_time DATETIME NOT NULL,
     max_participants INT NULL,
+    training_points INT NOT NULL DEFAULT 5,
     status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
     status_reason VARCHAR(255) NULL,
     created_by INT NOT NULL,
@@ -439,6 +441,49 @@ WHERE table_schema = DATABASE()
 SET @sems_ddl = IF(
     @sems_column_exists = 0,
     'ALTER TABLE events ADD COLUMN status_reason VARCHAR(255) NULL',
+    'SELECT 1'
+);
+PREPARE sems_stmt FROM @sems_ddl;
+EXECUTE sems_stmt;
+DEALLOCATE PREPARE sems_stmt;
+
+SELECT COUNT(*) INTO @sems_column_exists
+FROM information_schema.columns
+WHERE table_schema = DATABASE()
+  AND table_name = 'events'
+  AND column_name = 'organizer_id'
+  AND is_nullable = 'NO';
+SET @sems_ddl = IF(
+    @sems_column_exists > 0,
+    'ALTER TABLE events MODIFY COLUMN organizer_id INT NULL',
+    'SELECT 1'
+);
+PREPARE sems_stmt FROM @sems_ddl;
+EXECUTE sems_stmt;
+DEALLOCATE PREPARE sems_stmt;
+
+SELECT COUNT(*) INTO @sems_column_exists
+FROM information_schema.columns
+WHERE table_schema = DATABASE()
+  AND table_name = 'events'
+  AND column_name = 'manager_name';
+SET @sems_ddl = IF(
+    @sems_column_exists = 0,
+    'ALTER TABLE events ADD COLUMN manager_name VARCHAR(150) NULL AFTER organizer_id',
+    'SELECT 1'
+);
+PREPARE sems_stmt FROM @sems_ddl;
+EXECUTE sems_stmt;
+DEALLOCATE PREPARE sems_stmt;
+
+SELECT COUNT(*) INTO @sems_column_exists
+FROM information_schema.columns
+WHERE table_schema = DATABASE()
+  AND table_name = 'events'
+  AND column_name = 'training_points';
+SET @sems_ddl = IF(
+    @sems_column_exists = 0,
+    'ALTER TABLE events ADD COLUMN training_points INT NOT NULL DEFAULT 5 AFTER max_participants',
     'SELECT 1'
 );
 PREPARE sems_stmt FROM @sems_ddl;

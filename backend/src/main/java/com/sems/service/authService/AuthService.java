@@ -464,6 +464,14 @@ public class AuthService {
                 .orElseThrow(AuthService::invalidRefreshToken);
         LocalDateTime now = LocalDateTime.now();
 
+        User user = userRepository.findById(token.getUserId()).orElseThrow(AuthService::invalidRefreshToken);
+        if (UserStatus.LOCKED.equals(user.getStatus())) {
+            token.setStatus(TokenStatus.REVOKED);
+            token.setRevokedAt(now);
+            throw new BusinessException(HttpStatus.LOCKED,
+                    "Tài khoản của bạn đã bị khóa bởi quản trị viên. Vui lòng đăng nhập lại.",
+                    Map.of("errorCode", "ACCOUNT_LOCKED"));
+        }
         if (!TokenStatus.ACTIVE.equals(token.getStatus())) {
             throw invalidRefreshToken();
         }
@@ -471,7 +479,6 @@ public class AuthService {
             token.setStatus(TokenStatus.EXPIRED);
             throw invalidRefreshToken();
         }
-        User user = userRepository.findById(token.getUserId()).orElseThrow(AuthService::invalidRefreshToken);
         if (!UserStatus.ACTIVE.equals(user.getStatus())) {
             token.setStatus(TokenStatus.REVOKED);
             token.setRevokedAt(now);

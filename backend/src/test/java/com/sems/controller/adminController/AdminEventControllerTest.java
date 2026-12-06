@@ -36,8 +36,23 @@ class AdminEventControllerTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         LocalDateTime start = LocalDateTime.of(2026, 12, 4, 12, 0);
         SaveAdminEventRequest request = new SaveAdminEventRequest(
-                "Sự kiện", "Mô tả", "Hội trường", "Khoa", 12,
-                start, start.minusMinutes(1), 100, null);
+                "Sự kiện", "Mô tả", "Hội trường", "Khoa", 12, null,
+                start, start.minusMinutes(1), 100, 5, null);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+                () -> new AdminEventController(jdbc).createEvent(null, request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+        verifyNoMoreInteractions(jdbc);
+    }
+
+    @Test
+    void cannotCreateEventWhenBothUnitAndManagerAreBlank() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        LocalDateTime start = LocalDateTime.of(2026, 12, 4, 12, 0);
+        SaveAdminEventRequest request = new SaveAdminEventRequest(
+                "Sự kiện", "Mô tả", "Hội trường", "   ", null, "  ",
+                start, start.plusHours(2), 100, 5, null);
 
         BusinessException exception = assertThrows(BusinessException.class,
                 () -> new AdminEventController(jdbc).createEvent(null, request));

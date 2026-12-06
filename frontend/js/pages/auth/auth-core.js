@@ -52,13 +52,14 @@
 
   function rawFetch(method, path, body, token) {
     var headers = { 'Accept': 'application/json' };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    var isFormData = typeof FormData === 'function' && body instanceof FormData;
+    if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = 'Bearer ' + token;
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, CONFIG.timeoutMs) : null;
     return fetch(CONFIG.apiBase + path, {
       method: method, headers: headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : (isFormData ? body : JSON.stringify(body)),
       signal: ctl ? ctl.signal : undefined
     }).then(function (resp) {
       return resp.text().then(function (t) {
@@ -76,6 +77,18 @@
     var st = tokenStore() || sessionStorage;
     set(K.tokens, { accessToken: res.accessToken, refreshToken: res.refreshToken, exp: Date.now() + (res.expiresIn || 0) * 1000 }, st);
   }
+  var lockedRedirectStarted = false;
+  function isLockedResponse(r) {
+    return !!r && (r.status === 423 ||
+      (r.body && r.body.result && r.body.result.errorCode === 'ACCOUNT_LOCKED'));
+  }
+  function redirectLockedAccount() {
+    if (lockedRedirectStarted) return;
+    lockedRedirectStarted = true;
+    endSession();
+    flash('error', 'Tài khoản của bạn đã bị khóa bởi quản trị viên. Vui lòng đăng nhập lại.');
+    location.replace(AUTH_DIR + 'login.html');
+  }
   var refreshing = null;
   // Đổi refresh token lấy cặp token mới (chỉ chạy một lần dù nhiều request cùng hết hạn). Trả về Promise<boolean>.
   function refreshTokens() {
@@ -84,6 +97,7 @@
     if (!t || !t.refreshToken) return Promise.resolve(false);
     refreshing = rawFetch('POST', '/auth/refresh', { refreshToken: t.refreshToken }).then(function (r) {
       refreshing = null;
+      if (isLockedResponse(r)) { redirectLockedAccount(); return false; }
       if (r.status === 200 && r.body && r.body.result && r.body.result.accessToken) { saveTokens(r.body.result); return true; }
       return false;
     }, function (e) { refreshing = null; throw e; });
@@ -94,10 +108,14 @@
     var t = getTokens();
     if (!t) return Promise.resolve({ status: 401, body: null, noSession: true });
     return rawFetch(method, path, body, t.accessToken).then(function (r) {
+      if (isLockedResponse(r)) { redirectLockedAccount(); return r; }
       if (r.status !== 401) return r;
       return refreshTokens().then(function (ok) {
         if (!ok) { endSession(); return { status: 401, body: r.body, noSession: true }; }
-        return rawFetch(method, path, body, getTokens().accessToken);
+        return rawFetch(method, path, body, getTokens().accessToken).then(function (retry) {
+          if (isLockedResponse(retry)) redirectLockedAccount();
+          return retry;
+        });
       });
     });
   }
@@ -325,6 +343,16 @@
       }).catch(netFail);
     },
 
+    adminUpload: function (path, formData) {
+      if (!/^\/admin\/training-scores\/import(?:\?.*)?$/.test(path)) {
+        return Promise.resolve(fail('invalid_request', 'Đường dẫn tải tệp không hợp lệ.'));
+      }
+      return authRequest('POST', path, formData).then(function (r) {
+        if (!ok2xx(r)) return toFail(r);
+        return { ok: true, data: r.body && r.body.result };
+      }).catch(netFail);
+    },
+
     // API công khai: sự kiện và tin tức dành cho Student
 publicRequest: function (method, path) {
   if (!/^(GET)$/.test(method) ||
@@ -344,7 +372,7 @@ publicRequest: function (method, path) {
 // API dành riêng cho Student, sử dụng JWT và tự refresh token
 studentRequest: function (method, path, body) {
   if (!/^(GET|POST|PATCH|DELETE)$/.test(method) ||
-                  !/^\/student\/(?:notifications(?:\/[0-9]+(?:\/read)?|\/read-all)?|events\/[0-9]+\/registrations|registrations)(?:\?.*)?$/.test(path)) {
+                  !/^\/student\/(?:notifications(?:\/[0-9]+(?:\/read)?|\/read-all)?|events\/[0-9]+\/registrations|registrations|attendance(?:\/qr-checkin)?)(?:\?.*)?$/.test(path)) {
     return Promise.resolve(fail('invalid_request', 'Đường dẫn API sinh viên không hợp lệ.'));
   }
 
@@ -591,6 +619,7 @@ studentRequest: function (method, path, body) {
       '<div class="menu" role="menu">' +
       item('event-list.html', 'Danh sách sự kiện', 'Vui lòng đăng nhập để xem danh sách sự kiện.') +
       item('my-events.html', 'Sự kiện của tôi', 'Vui lòng đăng nhập để xem sự kiện của bạn.') +
+      '<a href="../organizer/organizer.html" role="menuitem" data-auth data-auth-msg="Vui lòng đăng nhập để xem các sự kiện bạn được giao quản lý.">Sự kiện được quản lý</a>' +
       '</div></div>' +
       navLink('calendar', STUDENT + 'activity-calendar.html', 'Lịch hoạt động', 'Vui lòng đăng nhập để xem lịch hoạt động.') +
       navLink('news', STUDENT + 'news.html', 'Tin tức') +
@@ -687,4 +716,3 @@ studentRequest: function (method, path, body) {
     init();
   }
 })();
-
