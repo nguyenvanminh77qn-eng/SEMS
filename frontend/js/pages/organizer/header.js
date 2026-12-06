@@ -3,35 +3,10 @@
 // (đi cùng css/header.css)
 // ==========================================
 
-// Tên tài khoản Organizer hiển thị trong menu avatar (có thể đổi tùy ý)
-const organizerName = "Trần Minh Khoa";
+// Tên tài khoản hiển thị trong menu avatar (sẽ được cập nhật từ /auth/me)
+const organizerName = "Tài khoản";
 
-const notifications = [
-    {
-        text: "Sự kiện “Tập huấn kỹ năng mềm cho sinh viên” đang diễn ra hôm nay.",
-        time: "16/11/2026 08:00",
-        eventId: 6,
-        read: false
-    },
-    {
-        text: "“Hội thảo Định hướng nghề nghiệp ngành CNTT” có thêm 12 sinh viên đăng ký.",
-        time: "15/11/2026 20:15",
-        eventId: 2,
-        read: false
-    },
-    {
-        text: "Sự kiện “Ngày hội Chào đón Tân sinh viên” đang diễn ra. Mã QR điểm danh đã sẵn sàng.",
-        time: "12/11/2026 07:00",
-        eventId: 1,
-        read: false
-    },
-    {
-        text: "Sự kiện “Hội thao sinh viên năm 2026” đã kết thúc. Hãy hoàn tất điểm danh và nộp kết quả.",
-        time: "01/11/2026 17:00",
-        eventId: 5,
-        read: false
-    }
-];
+const notifications = [];
 
 
 // ------------------------------------------

@@ -98,15 +98,19 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function loadOrganizers() {
-    return window.SEMSAuth.api.adminRequest('GET', '/admin/users').then(result => {
+    return window.SEMSAuth.api.adminRequest('GET', '/admin/events/managers').then(result => {
       if (!result.ok) {
-        showToast(result.message || 'Không thể tải danh sách Organizer.', true);
+        showToast(result.message || 'Không thể tải danh sách sinh viên / người quản lý.', true);
         return false;
       }
-      organizers = (result.data || []).filter(user =>
-        user.status === 'ACTIVE' && String(user.roles || '').split(',').includes('ORGANIZER'));
+      organizers = result.data || [];
       return true;
     });
+  }
+
+  function formatManagerLabel(user) {
+    if (!user) return '';
+    return user.studentCode ? `${user.fullName} (${user.studentCode})` : `${user.fullName} (${user.email})`;
   }
 
   function showForm(id = null) {
@@ -115,14 +119,14 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Chỉ có thể chỉnh sửa sự kiện đang khóa.', true);
       return;
     }
-    if (!organizers.length) {
-      showToast('Cần có ít nhất một tài khoản Organizer đang hoạt động để tạo sự kiện.', true);
-      return;
-    }
     let coverData = old ? old.coverData : '';
-    const organizerOptions = organizers.map(user =>
-      `<option value="${user.accountId}" ${old && old.organizerId === user.accountId ? 'selected' : ''}>${esc(user.fullName)} (${esc(user.email)})</option>`
-    ).join('');
+    const initialUser = old && old.organizerId
+      ? organizers.find(u => Number(u.id) === Number(old.organizerId))
+      : null;
+    let selectedManagerId = old && old.organizerId ? Number(old.organizerId) : null;
+    let selectedManagerLabel = initialUser ? formatManagerLabel(initialUser) : (old ? (old.managerName || old.organizerName || '') : '');
+    const studentManagers = organizers.filter(u => String(u.roles || '').split(',').includes('STUDENT'));
+    const selectableManagers = studentManagers.length ? studentManagers : organizers;
 
     showModal(modalId, `
       ${modalHeader(old ? 'Chỉnh sửa sự kiện' : 'Tạo sự kiện mới')}
@@ -148,12 +152,20 @@ document.addEventListener('DOMContentLoaded', () => {
             <input id="eventLocation" class="form-control" name="location" maxlength="255" required value="${esc(old ? old.location : '')}">
           </div>
           <div class="form-group">
-            <label class="form-label" for="eventUnit">Khoa / đơn vị tổ chức *</label>
-            <input id="eventUnit" class="form-control" name="organizerUnit" maxlength="150" required value="${esc(old ? old.unit : '')}">
+            <label class="form-label" for="eventUnit">Khoa / đơn vị tổ chức</label>
+            <input id="eventUnit" class="form-control" name="organizerUnit" maxlength="150" placeholder="VD: Khoa Công nghệ thông tin" value="${esc(old ? old.unit : '')}">
           </div>
           <div class="form-group">
-            <label class="form-label" for="eventOrganizer">Organizer phụ trách *</label>
-            <select id="eventOrganizer" class="form-control" name="organizerId" required>${organizerOptions}</select>
+            <label class="form-label" for="eventOrganizer">Người quản lý</label>
+            <div class="ev-manager-combobox" id="managerCombobox">
+              <input id="eventOrganizer" class="form-control" type="text" maxlength="150"
+                     placeholder="Chọn sinh viên từ danh sách hoặc nhập tên người quản lý..."
+                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="managerOptions"
+                     autocomplete="off" value="${esc(selectedManagerLabel)}">
+              <button type="button" class="ev-manager-toggle" id="managerToggle" aria-label="Hiện danh sách sinh viên" aria-expanded="false">▾</button>
+              <div class="ev-manager-options" id="managerOptions" role="listbox" hidden></div>
+            </div>
+            <p class="ev-field-note">Có thể để trống 1 trong 2 trường (Khoa/đơn vị hoặc Người quản lý), nhưng cần có ít nhất 1 trường.</p>
           </div>
           <div class="ev-form-grid">
             <div class="form-group">
@@ -182,6 +194,73 @@ document.addEventListener('DOMContentLoaded', () => {
         </form>
       </div>`, 720);
 
+    const managerInput = qs('#eventOrganizer');
+    const managerOptionsEl = qs('#managerOptions');
+    const managerToggle = qs('#managerToggle');
+    const managerCombobox = qs('#managerCombobox');
+
+    function normText(v) {
+      return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().trim();
+    }
+
+    function renderManagerOptions() {
+      const q = normText(managerInput.value);
+      const matches = selectableManagers.filter(u =>
+        !q || normText(`${u.fullName} ${u.studentCode || ''} ${u.email || ''}`).includes(q)
+      ).slice(0, 40);
+      managerOptionsEl.replaceChildren();
+      if (!matches.length) {
+        const empty = document.createElement('div');
+        empty.className = 'ev-manager-empty';
+        empty.textContent = 'Không có sinh viên khớp — sẽ lưu theo tên bạn nhập tay.';
+        managerOptionsEl.appendChild(empty);
+        return;
+      }
+      matches.forEach(u => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ev-manager-option';
+        btn.setAttribute('role', 'option');
+        btn.setAttribute('aria-selected', String(selectedManagerId === Number(u.id)));
+        btn.innerHTML = `<span>${esc(u.fullName)}</span><small>${esc(u.studentCode ? `MSSV: ${u.studentCode} · ${u.email}` : u.email)}</small>`;
+        btn.addEventListener('click', () => {
+          selectedManagerId = Number(u.id);
+          selectedManagerLabel = formatManagerLabel(u);
+          managerInput.value = selectedManagerLabel;
+          closeManagerOptions();
+        });
+        managerOptionsEl.appendChild(btn);
+      });
+    }
+
+    function openManagerOptions() {
+      renderManagerOptions();
+      managerOptionsEl.hidden = false;
+      managerInput.setAttribute('aria-expanded', 'true');
+      managerToggle.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeManagerOptions() {
+      managerOptionsEl.hidden = true;
+      managerInput.setAttribute('aria-expanded', 'false');
+      managerToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    managerInput.addEventListener('focus', openManagerOptions);
+    managerInput.addEventListener('input', () => {
+      if (managerInput.value.trim() !== selectedManagerLabel) {
+        selectedManagerId = null;
+      }
+      openManagerOptions();
+    });
+    managerToggle.addEventListener('click', () => {
+      if (managerOptionsEl.hidden) { openManagerOptions(); managerInput.focus(); }
+      else closeManagerOptions();
+    });
+    document.addEventListener('click', ev => {
+      if (managerCombobox && !managerCombobox.contains(ev.target)) closeManagerOptions();
+    });
+
     qs('#eventImage').addEventListener('change', event => {
       const file = event.currentTarget.files[0];
       if (!file) return;
@@ -208,12 +287,21 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast('Thời gian kết thúc phải sau thời gian bắt đầu.', true);
         return;
       }
+      const organizerUnit = String(formData.get('organizerUnit') || '').trim();
+      const rawManagerText = managerInput.value.trim();
+      const organizerId = selectedManagerId && rawManagerText === selectedManagerLabel ? selectedManagerId : null;
+      const managerName = organizerId ? null : (rawManagerText || null);
+      if (!organizerUnit && !organizerId && !managerName) {
+        showToast('Vui lòng nhập Khoa / đơn vị tổ chức hoặc Người quản lý.', true);
+        return;
+      }
       const request = {
         name: String(formData.get('name')).trim(),
         description: String(formData.get('description')).trim(),
         location: String(formData.get('location')).trim(),
-        organizerUnit: String(formData.get('organizerUnit')).trim(),
-        organizerId: Number(formData.get('organizerId')),
+        organizerUnit: organizerUnit || null,
+        organizerId,
+        managerName,
         startTime,
         endTime,
         maxParticipants: Number(formData.get('maxParticipants')),
@@ -282,7 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
             <div class="ev-detail-item">
               <small>Đơn vị tổ chức</small>
-              <span>${esc(event.unit || '')}</span>
+              <span>${esc(event.unit || 'Chưa phân đơn vị')}</span>
             </div>
             <div class="ev-detail-item">
               <small>Điểm rèn luyện</small>

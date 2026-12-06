@@ -36,8 +36,10 @@ import com.sems.dto.authDTO.ChangePasswordRequest;
 import com.sems.dto.authDTO.RegisterRequest;
 import com.sems.dto.authDTO.RequestTemporaryPasswordRequest;
 import com.sems.dto.authDTO.ResetPasswordRequest;
+import com.sems.entity.RefreshToken;
 import com.sems.entity.Role;
 import com.sems.entity.RoleName;
+import com.sems.entity.TokenStatus;
 import com.sems.entity.User;
 import com.sems.entity.UserRole;
 import com.sems.entity.UserStatus;
@@ -154,6 +156,23 @@ class AuthServiceTest {
 
         assertEquals(UserStatus.LOCKED, user.getStatus());
         verify(refreshTokenRepository).revokeAllActive(eq(4), any(LocalDateTime.class));
+    }
+
+    @Test
+    void refreshReportsAdminLockEvenWhenRefreshTokenWasRevoked() {
+        RefreshToken token = new RefreshToken();
+        token.setUserId(4);
+        token.setStatus(TokenStatus.REVOKED);
+        User user = new User();
+        user.setStatus(UserStatus.LOCKED);
+        when(refreshTokenRepository.findByTokenHash(anyString())).thenReturn(Optional.of(token));
+        when(userRepository.findById(4)).thenReturn(Optional.of(user));
+
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> authService.refresh("revoked-token", null, null));
+
+        assertEquals(HttpStatus.LOCKED, error.getStatus());
+        assertEquals(Map.of("errorCode", "ACCOUNT_LOCKED"), error.getResult());
     }
 
     @Test
