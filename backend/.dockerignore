@@ -1,0 +1,6 @@
+target/
+.idea/
+uploads/
+*.log
+.env
+application-local.properties
