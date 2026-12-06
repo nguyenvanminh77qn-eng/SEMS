@@ -42,7 +42,7 @@ public class RegistrationService {
     private final RegistrationMapper mapper;
     private final Clock clock;
 
-    /** false = bỏ qua hạn đăng ký 17:00 hôm trước (CHỈ để test: tạo sự kiện diễn ra ngay rồi đăng ký + quét QR). */
+    /** false = bỏ qua hạn đăng ký (đến giờ bắt đầu sự kiện) (CHỈ để test: tạo sự kiện diễn ra ngay rồi đăng ký + quét QR). */
     @Value("${app.registration.enforce-deadline:true}")
     private boolean enforceDeadline = true;
 
@@ -81,9 +81,8 @@ public class RegistrationService {
         if (registrations.existsByStudentIdAndEvent_IdAndStatus(student.getId(), eventId, Statuses.REG_REGISTERED)) {
             throw ApiException.conflict("ALREADY_REGISTERED", "Bạn đã đăng ký sự kiện này rồi.");
         }
-        // Hạn đăng ký: 17:00 ngày hôm trước ngày diễn ra sự kiện.
-        LocalDateTime deadline = event.getStartTime().toLocalDate().minusDays(1).atTime(17, 0);
-        if (enforceDeadline && now.isAfter(deadline)) {
+        // Hạn đăng ký: được đăng ký cho đến đúng giờ bắt đầu sự kiện.
+        if (enforceDeadline && !now.isBefore(event.getStartTime())) {
             throw ApiException.conflict("REGISTRATION_CLOSED", "Đã quá hạn đăng ký của sự kiện này.");
         }
         if (event.getMaxParticipants() != null
@@ -94,7 +93,10 @@ public class RegistrationService {
             student.getId(), event.getStartTime(), event.getEndTime());
         if (!conflicts.isEmpty()) {
             throw ApiException.conflict("SCHEDULE_CONFLICT",
-                "Sự kiện này trùng lịch với “" + conflicts.get(0).getEvent().getName() + "” mà bạn đã đăng ký.");
+                "Sự kiện này trùng lịch với “" + conflicts.get(0).getEvent().getName() + "” ("
+                + conflicts.get(0).getEvent().getStartTime().format(DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy"))
+                + " - " + conflicts.get(0).getEvent().getEndTime().format(DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy"))
+                + ") mà bạn đã đăng ký.");
         }
 
         EventRegistration r = new EventRegistration();

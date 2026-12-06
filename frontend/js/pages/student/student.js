@@ -311,7 +311,7 @@ const eventsReady = (async function () {
     const [h, m] = ev.time.split(":").map(Number);
     const start = ev.eventStart ? new Date(ev.eventStart) : new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
     const end = ev.eventEnd ? new Date(ev.eventEnd) : new Date(start.getTime() + 3 * 3600000);
-    const deadline = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 17, 0); // 1 ngày trước, 17:00
+    const deadline = start; // được đăng ký cho đến đúng giờ bắt đầu sự kiện
     const base = BASE_SEATS[ev.id] != null ? BASE_SEATS[ev.id] : ev.seats;
     const total = ev.capacity != null ? Number(ev.capacity) : (TOTAL[ev.id] || base + 20 + ((ev.id * 7) % 30));
     return {
@@ -343,7 +343,11 @@ const eventsReady = (async function () {
     if (!skipDeadline && nowDemo() > i.deadline) return { ok: false, msg: "Đã quá hạn đăng ký của sự kiện này." };
     if (ev.seats <= 0) return { ok: false, msg: "Sự kiện đã hết chỗ." };
     const c = conflictOf(ev);
-    if (c) return { ok: false, msg: "Sự kiện này trùng lịch với “" + c.title + "” mà bạn đã đăng ký." };
+    if (c) {
+      const ci = info(c);
+      const fmt = (x) => pad(x.getHours()) + ":" + pad(x.getMinutes()) + " " + fmtDMY(x);
+      return { ok: false, msg: "Sự kiện này trùng lịch với “" + c.title + "” (" + fmt(ci.start) + " - " + fmt(ci.end) + ") mà bạn đã đăng ký." };
+    }
     return { ok: true };
   }
   const canCancel = (ev) => info(ev).start - nowDemo() > 24 * 3600000;
