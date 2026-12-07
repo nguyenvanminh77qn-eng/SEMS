@@ -53,7 +53,7 @@ public class DataSeeder implements CommandLineRunner {
 
         createUser("admin@qnu.edu.vn", "Admin@123", "Quản trị viên SEMS", "Khác", admin);
         createUser("organizer@qnu.edu.vn", "Organizer@123", "Phòng Công tác sinh viên", "Khác", organizer);
-        User sv = createUser("4751050247@student.qnu.edu.vn", "Student@123", "Nguyễn Phương", "Nam", student);
+        User sv = createUser("phuong4751050247@st.qnu.edu.vn", "Student@123", "Nguyễn Phương", "Nam", student);
         if (sv != null) {
             sv.setPhone("0900000000");
             userRepository.save(sv);
