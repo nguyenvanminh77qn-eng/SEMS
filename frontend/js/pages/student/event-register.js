@@ -24,7 +24,7 @@
 
   const NOTES =
     '<aside class="card pad"><h2 class="card-title">Lưu ý</h2><ul class="notes">' +
-    "<li>Hạn đăng ký: trước sự kiện 1 ngày, 17:00.</li>" +
+    "<li>Hạn đăng ký: đến giờ bắt đầu sự kiện.</li>" +
     "<li>Hủy đăng ký được khi còn hơn 24 giờ trước sự kiện.</li>" +
     "<li>Đã đăng ký mà vắng mặt không lý do sẽ không được cộng điểm.</li>" +
     "<li>Quét mã QR do ban tổ chức hiển thị tại sự kiện và chụp ảnh xác nhận để điểm danh.</li></ul></aside>";

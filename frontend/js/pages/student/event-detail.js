@@ -37,7 +37,7 @@
     }
     if (state.tab === "rules") {
       return "<h2>Quy định</h2><ul>" +
-        "<li>Hạn đăng ký: trước sự kiện 1 ngày, 17:00.</li>" +
+        "<li>Hạn đăng ký: đến giờ bắt đầu sự kiện.</li>" +
         "<li>Chỉ được hủy đăng ký khi còn hơn 24 giờ trước sự kiện.</li>" +
         "<li>Đã đăng ký mà vắng mặt không lý do sẽ không được cộng điểm rèn luyện.</li>" +
         "<li>Điểm danh bằng cách quét mã QR do ban tổ chức hiển thị tại sự kiện và gửi ảnh xác nhận.</li>" +
@@ -80,7 +80,7 @@
       '<p class="muted small">' + i.registered + "/" + i.total + " sinh viên đã đăng ký</p>" +
       '<div class="progress" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Tỷ lệ đăng ký"><span style="width:' + pct + '%"></span></div>' +
       '<div class="stack">' + buttons + "</div>" +
-      '<p class="muted small">Hạn đăng ký: trước sự kiện 1 ngày, 17:00</p></aside>'
+      '<p class="muted small">Hạn đăng ký: đến giờ bắt đầu sự kiện</p></aside>'
     );
   }
 

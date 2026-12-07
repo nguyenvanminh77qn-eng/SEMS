@@ -77,7 +77,7 @@ public class ReviewService {
     }
 
     private void requireAttended(EventRegistration r) {
-        if (!attendances.existsByRegistrationIdAndStatus(r.getId(), Statuses.ATTENDANCE_PRESENT)) {
+        if (!attendances.existsByRegistrationIdAndStatusIn(r.getId(), Statuses.ATTENDED)) {
             throw ApiException.conflict("NOT_ATTENDED", "Chỉ có thể đánh giá sự kiện mà bạn đã tham gia (đã điểm danh).");
         }
     }

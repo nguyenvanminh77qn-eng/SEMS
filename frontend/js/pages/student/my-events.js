@@ -7,8 +7,14 @@
 
   const { events, myRegs, esc } = Q;
 
-  let reviewed = {};
-  try { reviewed = JSON.parse(localStorage.getItem("qn_reviews")) || {}; } catch (e) { reviewed = {}; }
+  // Trạng thái đánh giá lấy từ server (HISTORY); chỉ dùng localStorage cho dữ liệu demo không có đăng ký thật
+  let localReviews = {};
+  try { localReviews = JSON.parse(localStorage.getItem("qn_reviews")) || {}; } catch (e) { localReviews = {}; }
+  const reviewOf = (id) => {
+    const h = Q.HISTORY[id];
+    if (h) return h.reviewed ? { rating: h.rating } : null;
+    return localReviews[id] || null;
+  };
 
   const tabsEl = document.getElementById("tabs");
   const listEl = document.getElementById("evList");
@@ -36,19 +42,21 @@
       .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
   function card(ev, tab) {
-    const regTag = '<span class="tag tag-registered">Đã đăng kí</span>';
+    const regTag = '<span class="tag tag-live">Đã tham gia</span>';
+    const rv = tab === "attended" ? reviewOf(ev.id) : null;
+    const rvTag = rv ? '<span class="tag tag-registered">Đã đánh giá' + (rv.rating ? " " + rv.rating + "★" : "") + "</span>" : "";
     const tags =
       tab === "registered"
         ? Q.typeTag(ev) + Q.statusTag(ev) + Q.pointsTag(ev)
         : tab === "attended"
-        ? Q.typeTag(ev) + regTag + Q.pointsTag(ev)
+        ? Q.typeTag(ev) + regTag + rvTag + Q.pointsTag(ev)
         : Q.typeTag(ev) + '<span class="tag tag-ended">Đã hủy</span>';
 
     const action =
       tab === "registered"
         ? '<a class="btn btn-primary btn-sm" href="event-register.html?id=' + ev.id + '">Đã đăng kí</a>'
         : tab === "attended"
-        ? '<a class="btn btn-primary btn-sm" href="event-review.html?id=' + ev.id + '">' + (reviewed[ev.id] ? "Sửa đánh giá" : "Đánh giá") + "</a>"
+        ? '<a class="btn btn-primary btn-sm" href="event-review.html?id=' + ev.id + '">' + (rv ? "Sửa đánh giá" : "Đánh giá") + "</a>"
         : "";
 
     return (

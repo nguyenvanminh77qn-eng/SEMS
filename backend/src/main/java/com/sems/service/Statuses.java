@@ -8,6 +8,9 @@ public final class Statuses {
     public static final String REG_REGISTERED = "REGISTERED";
     public static final String REG_CANCELLED = "CANCELLED";
     public static final String ATTENDANCE_PRESENT = "PRESENT";
+    public static final String ATTENDANCE_LATE = "LATE";
+    /** Điểm danh QR thành công: đúng giờ (PRESENT) hoặc đến muộn (LATE) đều tính là đã tham gia. */
+    public static final Set<String> ATTENDED = Set.of(ATTENDANCE_PRESENT, ATTENDANCE_LATE);
     public static final String REVIEW_VISIBLE = "VISIBLE";
     public static final String STUDENT_ACTIVE = "ACTIVE";
 

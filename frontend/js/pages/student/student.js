@@ -143,6 +143,8 @@ const eventsReady = (async function () {
   if (realUser) Object.keys(myRegs).forEach((k) => { delete myRegs[k]; });
   // Mã đăng ký thật do server cấp
   const REG_CODES = {};
+  // Lịch sử đã tham gia thật từ server: { [eventId]: { registrationId, reviewed, rating, checkedInAt } }
+  const HISTORY = {};
 
   const notifications = [
     { id: 1, cat: "Điểm rèn luyện", date: "22/10/2026", unit: "Phòng Công tác sinh viên", title: "Quy định tích lũy điểm rèn luyện học kỳ I", sum: "Hướng dẫn chi tiết về cách tham gia và tích lũy điểm rèn luyện thông qua các hoạt động của trường.", unread: true },
@@ -240,6 +242,30 @@ const eventsReady = (async function () {
     } catch (e) {
       console.warn("Không đồng bộ được danh sách đăng ký:", e);
     }
+    await syncHistory();
+  }
+
+  // Sự kiện đã điểm danh (PRESENT / LATE) chuyển từ "Sắp tới" sang "Lịch sử đã tham gia"
+  async function syncHistory() {
+    try {
+      if (localStorage.getItem("qn_logged_in") !== "1") return;
+      const res = await window.SEMSAuth.api.studentRequest("GET", "/student/registrations/history");
+      if (!res || !res.ok || !Array.isArray(res.data)) return;
+      Object.keys(HISTORY).forEach((k) => { delete HISTORY[k]; });
+      res.data.forEach((h) => {
+        if (!h.event) return;
+        HISTORY[h.event.id] = {
+          registrationId: h.registrationId,
+          reviewed: !!h.reviewed,
+          rating: h.rating == null ? null : h.rating,
+          checkedInAt: h.checkedInAt || null,
+        };
+        REG_CODES[h.event.id] = h.registrationCode || REG_CODES[h.event.id];
+        myRegs[h.event.id] = "attended";
+      });
+    } catch (e) {
+      console.warn("Không đồng bộ được lịch sử tham gia:", e);
+    }
   }
 
   async function setReg(id, status, extra) {
@@ -285,7 +311,7 @@ const eventsReady = (async function () {
     const [h, m] = ev.time.split(":").map(Number);
     const start = ev.eventStart ? new Date(ev.eventStart) : new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
     const end = ev.eventEnd ? new Date(ev.eventEnd) : new Date(start.getTime() + 3 * 3600000);
-    const deadline = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 17, 0); // 1 ngày trước, 17:00
+    const deadline = start; // được đăng ký cho đến đúng giờ bắt đầu sự kiện
     const base = BASE_SEATS[ev.id] != null ? BASE_SEATS[ev.id] : ev.seats;
     const total = ev.capacity != null ? Number(ev.capacity) : (TOTAL[ev.id] || base + 20 + ((ev.id * 7) % 30));
     return {
@@ -312,10 +338,16 @@ const eventsReady = (async function () {
     const i = info(ev);
     if (statusOf(ev) === "ended") return { ok: false, msg: "Sự kiện đã kết thúc nên không thể đăng ký." };
     if (myRegs[ev.id] === "registered") return { ok: false, msg: "Bạn đã đăng ký sự kiện này rồi." };
-    if (nowDemo() > i.deadline) return { ok: false, msg: "Đã quá hạn đăng ký của sự kiện này." };
+    // Công tắc test: localStorage.setItem('qn_dev_skip_deadline','1') để bỏ qua hạn đăng ký (backend cũng phải tắt REGISTRATION_ENFORCE_DEADLINE)
+    const skipDeadline = (function () { try { return localStorage.getItem("qn_dev_skip_deadline") === "1"; } catch (e) { return false; } })();
+    if (!skipDeadline && nowDemo() > i.deadline) return { ok: false, msg: "Đã quá hạn đăng ký của sự kiện này." };
     if (ev.seats <= 0) return { ok: false, msg: "Sự kiện đã hết chỗ." };
     const c = conflictOf(ev);
-    if (c) return { ok: false, msg: "Sự kiện này trùng lịch với “" + c.title + "” mà bạn đã đăng ký." };
+    if (c) {
+      const ci = info(c);
+      const fmt = (x) => pad(x.getHours()) + ":" + pad(x.getMinutes()) + " " + fmtDMY(x);
+      return { ok: false, msg: "Sự kiện này trùng lịch với “" + c.title + "” (" + fmt(ci.start) + " - " + fmt(ci.end) + ") mà bạn đã đăng ký." };
+    }
     return { ok: true };
   }
   const canCancel = (ev) => info(ev).start - nowDemo() > 24 * 3600000;
@@ -336,7 +368,7 @@ const eventsReady = (async function () {
   function flash(msg) { try { sessionStorage.setItem("qn_flash", msg); } catch (e) { /* bỏ qua */ } }
   function takeFlash() { try { const m = sessionStorage.getItem("qn_flash"); sessionStorage.removeItem("qn_flash"); return m; } catch (e) { return null; } }
 
-  return { eventsReady, userKey, realUser, setReg, nowDemo, nowDemoSec, info, conflictOf, checkRegister, canCancel, icon, flash, takeFlash, TODAY, TYPES, student, events, myRegs, notifications, pad, dayStart, parseDate, toKey, fmtDMY, statusOf, STATUS_LABEL, norm, esc, byId, dateTile, typeTag, statusTag, pointsTag };
+  return { eventsReady, userKey, realUser, HISTORY, syncHistory, setReg, nowDemo, nowDemoSec, info, conflictOf, checkRegister, canCancel, icon, flash, takeFlash, TODAY, TYPES, student, events, myRegs, notifications, pad, dayStart, parseDate, toKey, fmtDMY, statusOf, STATUS_LABEL, norm, esc, byId, dateTile, typeTag, statusTag, pointsTag };
 })();
 /* ==========================================================
    JS dùng chung: thanh điều hướng, breadcrumb, toast

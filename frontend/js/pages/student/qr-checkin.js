@@ -127,18 +127,31 @@
   els.scanBtn.addEventListener("click", () => (stream ? stopCam() : startCam()));
 
   /* ---------- Chọn ảnh QR từ máy (dùng khi không có camera / dùng laptop) ---------- */
-  const JSQR_URL = "https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js";
+  // Ưu tiên file jsQR nằm trong dự án (chạy được khi không có Internet), nếu lỗi mới thử CDN.
+  const JSQR_URLS = [
+    "../../js/vendor/jsQR.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js",
+  ];
   let jsqrPromise = null;
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = () => (window.jsQR ? resolve(window.jsQR) : reject(new Error("jsQR missing")));
+      s.onerror = () => { s.remove(); reject(new Error("load " + src)); };
+      document.head.appendChild(s);
+    });
+  }
   function loadJsQR() {
     if (window.jsQR) return Promise.resolve(window.jsQR);
     if (!jsqrPromise) {
-      jsqrPromise = new Promise((resolve, reject) => {
-        const s = document.createElement("script");
-        s.src = JSQR_URL;
-        s.onload = () => resolve(window.jsQR);
-        s.onerror = () => { jsqrPromise = null; reject(new Error("load jsQR")); };
-        document.head.appendChild(s);
-      });
+      jsqrPromise = (async () => {
+        for (const url of JSQR_URLS) {
+          try { return await loadScript(url); } catch (e) { /* thử nguồn tiếp theo */ }
+        }
+        jsqrPromise = null;
+        throw new Error("load jsQR");
+      })();
     }
     return jsqrPromise;
   }
@@ -195,7 +208,11 @@
       if (payload == null) { setMsg("err", "Không đọc được mã QR trong ảnh này. Hãy chọn ảnh rõ nét, chứa đủ mã QR."); return; }
       handleScan(payload);
     } catch (e) {
-      setMsg("err", "Không thể đọc ảnh. Hãy thử ảnh khác, hoặc kiểm tra kết nối mạng rồi thử lại.");
+      console.error("Lỗi đọc ảnh QR:", e);
+      const msg = String(e && e.message || "");
+      setMsg("err", msg.indexOf("jsQR") !== -1
+        ? "Không tải được bộ đọc mã QR. Hãy tải lại trang (Ctrl+F5) rồi thử lại."
+        : "Không mở được file ảnh này. Hãy chọn ảnh JPG hoặc PNG rồi thử lại.");
     } finally {
       els.uploadQrBtn.disabled = false;
     }
@@ -331,10 +348,12 @@
       const at = Q.pad(dt.getHours()) + ":" + Q.pad(dt.getMinutes());
       const label = String(d.status || "").toUpperCase() === "LATE" ? "Đến muộn" : "Đã điểm danh";
       attend[ev.id] = { scanAt: (session[ev.id] && session[ev.id].scanAt) || at, at, result: label };
+      myRegs[ev.id] = "attended";   // đã điểm danh -> chuyển sang "Lịch sử đã tham gia"
+      if (Q.syncHistory) Q.syncHistory();   // lấy registrationId thật để có thể đánh giá
       pending = false;
       scannedToken = null;
       closeModal(false);
-      setMsg("ok", "Điểm danh thành công lúc " + at + " - Trạng thái: " + label);
+      setMsg("ok", "Điểm danh thành công lúc " + at + " - Trạng thái: " + label + ". Sự kiện đã chuyển vào mục Sự kiện của tôi > Lịch sử đã tham gia, bạn có thể đánh giá tại đó.");
       renderAll();
     } finally {
       els.confirm.disabled = false;
@@ -356,7 +375,8 @@
       }
     } catch (e) { /* bỏ qua nếu chưa tải được */ }
 
-    registered = events.filter((e) => myRegs[e.id] === "registered").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    // Gồm cả sự kiện đã điểm danh nhưng chưa kết thúc, để vẫn thấy trạng thái "Đã điểm danh"
+    registered = events.filter((e) => myRegs[e.id] === "registered" || (myRegs[e.id] === "attended" && Q.statusOf(e) !== "ended")).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     els.select.innerHTML = registered.length
       ? registered.map((e) => '<option value="' + e.id + '">' + esc(e.title) + " - " + shortDate(e) + ", " + e.time + "</option>").join("")
       : '<option value="">Chưa có sự kiện đã đăng ký</option>';
