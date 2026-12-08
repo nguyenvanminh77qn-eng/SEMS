@@ -66,9 +66,9 @@ Khi `SEED_ENABLED=true`, hệ thống tự tạo các tài khoản mẫu:
 
 | Vai trò | Email | Mật khẩu |
 |---|---|---|
-| Admin | `admin@qnu.edu.vn` | `Student@123` |
+| Admin | `admin@qnu.edu.vn` | `Admin@123` |
 | Organizer | `organizer@qnu.edu.vn` | `Student@123` |
-| Student | `4751050247@student.qnu.edu.vn` | `Student@123` |
+| Student | `phuong4751050247@student.qnu.edu.vn` | `Student@123` |
 
 ---
 
